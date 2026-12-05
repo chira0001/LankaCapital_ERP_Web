@@ -242,7 +242,7 @@ const SystemConfigurationPage = () => {
   const handleDatabaseExport = async () => {
     try {
       setBackupLoading(true);
-      const response = await axiosAPI.get("admin/database/export", {
+      const response = await axiosAPI.get("/admin/database/export", {
         responseType: "blob",
       });
       const downloadUrl = URL.createObjectURL(response.data);

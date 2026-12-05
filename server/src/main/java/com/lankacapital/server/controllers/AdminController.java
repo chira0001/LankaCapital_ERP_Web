@@ -11,14 +11,19 @@ import com.lankacapital.server.exceptions.ResourceNotFoundException;
 import com.lankacapital.server.mappers.LoanMapper;
 import com.lankacapital.server.services.*;
 import com.lankacapital.server.services.ReportsService.*;
+import com.lankacapital.server.services.impl.DatabaseBackupExportService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -51,6 +56,7 @@ public class AdminController {
     private final NoteSharesDataService noteSharesDataService;
     private final IncomeTaxDataService incomeTaxDataService;
     private final com.lankacapital.server.services.impl.AdminMenuPermissionService adminMenuPermissionService;
+    private final DatabaseBackupExportService databaseBackupExportService;
 
     @GetMapping("/menu-permissions")
     public ResponseEntity<AdminMenuAccessDto> getMenuPermissions(Authentication authentication) {
@@ -668,9 +674,20 @@ public class AdminController {
                 .body(report);
     }
 
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportDatabase(Authentication authentication)
+            throws SQLException, IOException {
+        if (authentication == null || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
-
-
-
-
+        byte[] backup = databaseBackupExportService.exportDatabase();
+        String filename = "LankaCapital-Database-Backup-" + LocalDate.now() + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(backup);
+    }
 }
