@@ -196,7 +196,7 @@ export default function Dashboard() {
     : 0;
 
   return (
-    <main className="min-h-screen bg-[#edf4ff] px-4 pb-6 pt-2 sm:px-6 lg:px-8">
+    <main className="min-h-screen px-4 pb-6 pt-2 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1440px]">
         <header className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
