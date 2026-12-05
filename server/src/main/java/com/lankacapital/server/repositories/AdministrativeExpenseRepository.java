@@ -4,6 +4,7 @@ import com.lankacapital.server.dtos.AdminDto.WorksheetDtos.WorkingSheet.WorkingA
 import com.lankacapital.server.entities.Employee;
 import com.lankacapital.server.entities.AdministrativeExpense;
 import com.lankacapital.server.enums.Request;
+import com.lankacapital.server.queryProjectors.DashboardMonthlyExpenseProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -53,4 +54,21 @@ public interface AdministrativeExpenseRepository extends JpaRepository<Administr
 
     @Query(value = "SELECT COALESCE(SUM(amount), 0) FROM administrative_expense WHERE request = 'APPROVED'", nativeQuery = true)
     BigDecimal fetchTotalAdminExpenses();
+
+    @Query(value = """
+        SELECT
+            YEAR(date_time) AS year,
+            MONTH(date_time) AS month,
+            COALESCE(SUM(amount), 0) AS totalExpense
+        FROM administrative_expense
+        WHERE request = 'APPROVED'
+          AND date_time >= :start
+          AND date_time < :endExclusive
+        GROUP BY YEAR(date_time), MONTH(date_time)
+        ORDER BY year, month
+        """, nativeQuery = true)
+    List<DashboardMonthlyExpenseProjection> fetchApprovedExpensesByMonth(
+            @Param("start") LocalDateTime start,
+            @Param("endExclusive") LocalDateTime endExclusive
+    );
 }

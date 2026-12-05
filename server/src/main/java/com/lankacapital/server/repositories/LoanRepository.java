@@ -5,10 +5,9 @@ import com.lankacapital.server.entities.Customer;
 import com.lankacapital.server.entities.Loan;
 import com.lankacapital.server.enums.LoanStatus;
 import com.lankacapital.server.enums.LoanType;
-import com.lankacapital.server.queryProjectors.TotalIncomeProjection;
+import com.lankacapital.server.queryProjectors.DashboardMonthlyLoanIncomeProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import com.lankacapital.server.enums.LoanStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -145,25 +144,22 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
 
     @Query(value = """
         SELECT
-            COALESCE(SUM(l.document_charge), 0) AS totDocumentCharge,
-            COALESCE(SUM((l.amount * l.interest_rate) / 100), 0) AS totInterest,
-            COALESCE(SUM(
-                CASE
-                    WHEN COALESCE(dc.total_paid, 0) < ((l.amount * l.interest_rate) / 100)
-                        THEN COALESCE(dc.total_paid, 0)
-                    ELSE ((l.amount * l.interest_rate) / 100)
-                END
-            ), 0) AS totInterestIncome
-        FROM lankacapital.loans l
-        LEFT JOIN (
-            SELECT
-                loan_id,
-                SUM(paid_amount) AS total_paid
-            FROM lankacapital.daily_collections
-            GROUP BY loan_id
-        ) dc ON l.id = dc.loan_id
+            YEAR(COALESCE(l.approved_at, l.created_at)) AS year,
+            MONTH(COALESCE(l.approved_at, l.created_at)) AS month,
+            COALESCE(SUM(l.document_charge), 0) AS documentCharge,
+            COALESCE(SUM((l.amount * l.interest_rate) / 100), 0) AS interestIncome
+        FROM loans l
         WHERE l.status = 'APPROVED'
+          AND COALESCE(l.approved_at, l.created_at) >= :start
+          AND COALESCE(l.approved_at, l.created_at) < :endExclusive
+        GROUP BY
+            YEAR(COALESCE(l.approved_at, l.created_at)),
+            MONTH(COALESCE(l.approved_at, l.created_at))
+        ORDER BY year, month
         """, nativeQuery = true)
-    TotalIncomeProjection fetchTotalIncome();
+    List<DashboardMonthlyLoanIncomeProjection> fetchApprovedLoanIncomeByMonth(
+            @Param("start") LocalDateTime start,
+            @Param("endExclusive") LocalDateTime endExclusive
+    );
 
 }
