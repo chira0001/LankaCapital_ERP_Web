@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -48,4 +49,7 @@ public interface AdministrativeExpenseRepository extends JpaRepository<Administr
     List<WorkingAdministrativeExpenseDto> fetchApprovedAdministrativeExpenseAndDateTimeBetweenStartPeriodAndEndPeriod(
             @Param("startPeriod") LocalDate startPeriod,
             @Param("endPeriod") LocalDate endPeriod);
+
+    @Query(value = "SELECT COALESCE(SUM(amount), 0) FROM administrative_expense WHERE request = 'APPROVED'", nativeQuery = true)
+    BigDecimal fetchTotalAdminExpenses();
 }

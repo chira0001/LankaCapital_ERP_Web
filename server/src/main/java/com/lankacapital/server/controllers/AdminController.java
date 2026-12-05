@@ -194,8 +194,6 @@ public class AdminController {
             @RequestBody LoanCreateDto dto,
             Authentication authentication
     ) {
-//        loanService.addLoan(dto, authentication.getName());
-//        return new ResponseEntity<>("Loan Created", HttpStatus.CREATED);
         return new ResponseEntity<>(
                 LoanMapper.mapToLoanResponseDto(loanService.addLoan(dto, authentication.getName())),
                 HttpStatus.CREATED
@@ -446,7 +444,7 @@ public class AdminController {
         if(authentication == null || authentication.getName().isEmpty()){
             throw new ResourceNotFoundException("Token is invalid");
         }
-        return new ResponseEntity<>(assetsRegistryService.getAllAssets(), HttpStatus.CREATED);
+        return ResponseEntity.ok(assetsRegistryService.getAllAssets());
     }
 
     @PostMapping(path = "/assets")

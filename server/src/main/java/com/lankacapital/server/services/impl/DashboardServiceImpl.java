@@ -1,8 +1,11 @@
 package com.lankacapital.server.services.impl;
 
 import com.lankacapital.server.dtos.FinancialDashboardDto;
+import com.lankacapital.server.queryProjectors.TotalIncomeProjection;
 import com.lankacapital.server.repositories.*;
 import com.lankacapital.server.services.DashboardService;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -10,25 +13,29 @@ import java.math.BigDecimal;
 
 @Service
 @RequiredArgsConstructor
+//@AllArgsConstructor
 public class DashboardServiceImpl implements DashboardService {
 
     private final LoanRepository loanRepository;
+    private final AdministrativeExpenseRepository administrativeExpenseRepository;
 
     @Override
     public FinancialDashboardDto getFinancialDashboard() {
 
         FinancialDashboardDto dto = new FinancialDashboardDto();
 
-        // Total loan portfolio
-        BigDecimal totalAssets = loanRepository.sumTotalLoanAmount();
-        dto.setTotalAssets(totalAssets);
+        // total income = interest + document charges
+        TotalIncomeProjection incomeProjection = loanRepository.fetchTotalIncome();
+        dto.setTotalIncome(incomeProjection.getTotDocumentCharge().add(incomeProjection.getTotInterestIncome()));
 
-        // 5. Liabilities (example: unpaid obligations)
-        BigDecimal totalLiabilities = loanRepository.sumOutstandingAmount();
-        dto.setTotalLiabilities(totalLiabilities);
+        // total expense = administrative expenses
+        dto.setTotalExpense(administrativeExpenseRepository.fetchTotalAdminExpenses());
 
-        // 6. Net Worth
-        dto.setNetWorth(totalAssets.subtract(totalLiabilities));
+        // net profit = income - expense
+        dto.setNetProfit(incomeProjection.getTotDocumentCharge().add(incomeProjection.getTotInterestIncome()).subtract(administrativeExpenseRepository.fetchTotalAdminExpenses()));
+
+        // net worth = (income + capital) - expense
+
 
         return dto;
     }
