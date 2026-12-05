@@ -256,7 +256,11 @@ const SystemConfigurationPage = () => {
       toast.success("Database backup downloaded");
     } catch (error) {
       console.error("Database backup export failed:", error);
-      toast.error("Database backup export failed");
+      if (error.response?.status === 403) {
+        toast.error("Your account needs System Configuration access to export database backups.");
+      } else {
+        toast.error("Database backup export failed");
+      }
     } finally {
       setBackupLoading(false);
     }
