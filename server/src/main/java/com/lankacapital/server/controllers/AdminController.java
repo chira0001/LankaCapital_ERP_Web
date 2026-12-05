@@ -411,6 +411,18 @@ public class AdminController {
         return new ResponseEntity<>(administrativeExpenseCategoryService.createNewCategory(newCategory, authentication.getName()), HttpStatus.OK);
     }
 
+    @DeleteMapping(path = "/administrative-expense-categories/{categoryId}")
+    public ResponseEntity<Void> deleteAdministrativeExpenseCategory(
+            Authentication authentication,
+            @PathVariable Integer categoryId
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        administrativeExpenseCategoryService.deleteCategory(categoryId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping(path = "/loan-summary")
     public ResponseEntity<?> fetchLoanSummary(
             @RequestParam(defaultValue = "1") int page,

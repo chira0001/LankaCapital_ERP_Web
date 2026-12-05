@@ -2,8 +2,24 @@ import React, { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import axiosAPI from "@/api/axiosAPI";
 import { ToastContainer } from "react-toastify";
-import { Database, Download, LoaderCircle, RotateCcw } from "lucide-react";
+import {
+  Database,
+  Download,
+  LoaderCircle,
+  RotateCcw,
+  Settings2,
+  Tags,
+  Trash2,
+  UserRoundX,
+} from "lucide-react";
 import ActionConfirmationDialog from "@/component/ui/ActionConfirmationDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/component/ui/dialog";
 
 const roles = ["ADMIN", "RECEPTIONIST", "FO"];
 
@@ -48,6 +64,34 @@ const SystemConfigurationPage = () => {
   const [deletedEmployeesLoading, setDeletedEmployeesLoading] = useState(true);
   const [restoringEmployeeId, setRestoringEmployeeId] = useState(null);
   const [employeeToRestore, setEmployeeToRestore] = useState(null);
+  const [activeFunction, setActiveFunction] = useState(null);
+  const [expenseCategories, setExpenseCategories] = useState([]);
+  const [expenseCategoriesLoading, setExpenseCategoriesLoading] = useState(false);
+  const [expenseCategoriesError, setExpenseCategoriesError] = useState(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [deletingCategoryId, setDeletingCategoryId] = useState(null);
+
+  const fetchExpenseCategories = async () => {
+    setExpenseCategoriesLoading(true);
+    setExpenseCategoriesError(null);
+    try {
+      const response = await axiosAPI.get("/admin/administrative-expense-categories");
+      setExpenseCategories(response.data);
+    } catch (error) {
+      console.error("Failed to fetch administrative expense categories:", error);
+      setExpenseCategoriesError("Unable to load categories. Please close and reopen this window to retry.");
+      toast.error("Failed to load expense categories");
+    } finally {
+      setExpenseCategoriesLoading(false);
+    }
+  };
+
+  const openExpenseCategories = () => {
+    setActiveFunction("categories");
+    fetchExpenseCategories();
+  };
 
   const handleSave = async () => {
     try {
@@ -140,6 +184,55 @@ const SystemConfigurationPage = () => {
     }
   };
 
+  const handleAddCategory = async (event) => {
+    event.preventDefault();
+    const categoryName = newCategoryName.trim();
+    if (!categoryName) {
+      toast.error("Enter a category name");
+      return;
+    }
+
+    try {
+      setCategorySaving(true);
+      await axiosAPI.post("/admin/administrative-expense-categories", null, {
+        params: { newCategory: categoryName },
+      });
+      await fetchExpenseCategories();
+      setNewCategoryName("");
+      toast.success("Expense category added");
+    } catch (error) {
+      console.error("Failed to add expense category:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to add expense category"
+      );
+    } finally {
+      setCategorySaving(false);
+    }
+  };
+
+  const handleDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+
+    try {
+      setDeletingCategoryId(categoryToDelete.id);
+      await axiosAPI.delete(
+        `/admin/administrative-expense-categories/${categoryToDelete.id}`
+      );
+      setExpenseCategories((categories) =>
+        categories.filter((category) => category.id !== categoryToDelete.id)
+      );
+      setCategoryToDelete(null);
+      toast.success("Expense category deleted");
+    } catch (error) {
+      console.error("Failed to delete expense category:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to delete expense category"
+      );
+    } finally {
+      setDeletingCategoryId(null);
+    }
+  };
+
   const groupedData = useMemo(() => {
     return salaryCondition.reduce((acc, item) => {
       const condition = item.salaryCondition.conditionName;
@@ -190,48 +283,72 @@ const SystemConfigurationPage = () => {
                 System Configuration
               </h1>
               <p className="mt-1 text-xs text-gray-500 sm:mt-2 sm:text-sm">
-                Configure salary meta data per role.
+                Open a configuration tool to manage salary settings, categories, employee recovery, and backups.
               </p>
-            </div>
-
-            {/* Actions (kept same functionality) */}
-            <div className="flex items-center gap-2">
-              {isEdit ? (
-                <>
-                  <button
-                    disabled={saveLoading}
-                    onClick={() => {
-                      setIsEdit(false);
-                    }}
-                    className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    onClick={handleSave}
-                    disabled={saveLoading}
-                    className={`rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition
-                      ${
-                        saveLoading
-                          ? "bg-gray-900 opacity-60 cursor-not-allowed"
-                          : "bg-blue-600 hover:bg-blue-700"
-                      }`}
-                  >
-                    {saveLoading ? "Saving..." : "Save Changes"}
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => setIsEdit(true)}
-                  className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800"
-                >
-                  Edit
-                </button>
-              )}
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => setActiveFunction("salary")}
+              className="group rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <span className="mb-4 inline-flex rounded-xl bg-blue-50 p-3 text-blue-700">
+                <Settings2 aria-hidden="true" size={22} />
+              </span>
+              <span className="block text-base font-semibold text-gray-900">Salary Configuration</span>
+              <span className="mt-1 block text-sm text-gray-500">Update salary values by role.</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openExpenseCategories}
+              className="group rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <span className="mb-4 inline-flex rounded-xl bg-emerald-50 p-3 text-emerald-700">
+                <Tags aria-hidden="true" size={22} />
+              </span>
+              <span className="block text-base font-semibold text-gray-900">Expense Categories</span>
+              <span className="mt-1 block text-sm text-gray-500">Add or remove administrative expense categories.</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveFunction("employees")}
+              className="group rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <span className="mb-4 inline-flex rounded-xl bg-amber-50 p-3 text-amber-700">
+                <UserRoundX aria-hidden="true" size={22} />
+              </span>
+              <span className="block text-base font-semibold text-gray-900">Deleted Employees</span>
+              <span className="mt-1 block text-sm text-gray-500">Review and restore deleted employee accounts.</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveFunction("backup")}
+              className="group rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <span className="mb-4 inline-flex rounded-xl bg-violet-50 p-3 text-violet-700">
+                <Database aria-hidden="true" size={22} />
+              </span>
+              <span className="block text-base font-semibold text-gray-900">Database Backup</span>
+              <span className="mt-1 block text-sm text-gray-500">Export database records to an Excel workbook.</span>
+            </button>
+          </div>
+
+          <Dialog
+            open={activeFunction === "salary"}
+            onOpenChange={(open) => {
+              if (!open) setActiveFunction(null);
+            }}
+          >
+            <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Salary Configuration</DialogTitle>
+                <DialogDescription>Update salary values for each role.</DialogDescription>
+              </DialogHeader>
           {/* Content Card */}
           <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             {/* Section header */}
@@ -246,6 +363,31 @@ const SystemConfigurationPage = () => {
               </div>
 
               <div className="flex items-center gap-2">
+                {isEdit ? (
+                  <>
+                    <button
+                      disabled={saveLoading}
+                      onClick={() => setIsEdit(false)}
+                      className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleSave}
+                      disabled={saveLoading}
+                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {saveLoading ? "Saving..." : "Save Changes"}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setIsEdit(true)}
+                    className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800"
+                  >
+                    Edit
+                  </button>
+                )}
                 <span
                   className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
                     isEdit
@@ -390,8 +532,21 @@ const SystemConfigurationPage = () => {
               </div>
             )}
           </div>
+            </DialogContent>
+          </Dialog>
 
-          <section className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <Dialog
+            open={activeFunction === "employees"}
+            onOpenChange={(open) => {
+              if (!open) setActiveFunction(null);
+            }}
+          >
+            <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Deleted Employees</DialogTitle>
+                <DialogDescription>Review deleted employee accounts and restore them when needed.</DialogDescription>
+              </DialogHeader>
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             <div className="border-b border-gray-200 bg-gray-50 px-4 py-4 sm:px-6">
               <h2 className="text-sm font-semibold text-gray-900 sm:text-base">
                 Deleted Employees
@@ -468,8 +623,21 @@ const SystemConfigurationPage = () => {
               </div>
             )}
           </section>
+            </DialogContent>
+          </Dialog>
 
-          <section className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <Dialog
+            open={activeFunction === "backup"}
+            onOpenChange={(open) => {
+              if (!open) setActiveFunction(null);
+            }}
+          >
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Database Backup</DialogTitle>
+                <DialogDescription>Export every database table to a separate worksheet.</DialogDescription>
+              </DialogHeader>
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             <div className="flex flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="flex items-start gap-3">
                 <span className="rounded-lg border border-gray-200 bg-gray-50 p-2 text-gray-700">
@@ -502,7 +670,84 @@ const SystemConfigurationPage = () => {
               </button>
             </div>
           </section>
-          
+            </DialogContent>
+          </Dialog>
+
+          <Dialog
+            open={activeFunction === "categories"}
+            onOpenChange={(open) => {
+              if (!open) setActiveFunction(null);
+            }}
+          >
+            <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Administrative Expense Categories</DialogTitle>
+                <DialogDescription>
+                  Add categories or remove unused ones. Categories linked to existing expenses cannot be deleted.
+                </DialogDescription>
+              </DialogHeader>
+
+              <form onSubmit={handleAddCategory} className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(event) => setNewCategoryName(event.target.value)}
+                  maxLength={100}
+                  placeholder="New category name"
+                  aria-label="New category name"
+                  className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <button
+                  type="submit"
+                  disabled={categorySaving || !newCategoryName.trim()}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {categorySaving ? "Adding..." : "Add Category"}
+                </button>
+              </form>
+
+              <div className="overflow-hidden rounded-xl border border-gray-200">
+                {expenseCategoriesLoading ? (
+                  <div className="flex items-center justify-center gap-2 p-8 text-sm text-gray-500">
+                    <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
+                    Loading categories...
+                  </div>
+                ) : expenseCategoriesError ? (
+                  <p role="alert" className="p-6 text-sm text-red-700">
+                    {expenseCategoriesError}
+                  </p>
+                ) : expenseCategories.length === 0 ? (
+                  <p className="p-8 text-center text-sm text-gray-500">
+                    No administrative expense categories found.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-gray-100">
+                    {expenseCategories.map((category) => (
+                      <li
+                        key={category.id}
+                        className="flex items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <span className="min-w-0 break-words text-sm font-medium text-gray-800">
+                          {category.categoryName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCategoryToDelete(category)}
+                          disabled={deletingCategoryId !== null}
+                          aria-label={`Delete ${category.categoryName}`}
+                          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <Trash2 aria-hidden="true" size={14} />
+                          Delete
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+
         </div>
 
         <ActionConfirmationDialog
@@ -517,6 +762,18 @@ const SystemConfigurationPage = () => {
           pending={restoringEmployeeId !== null}
           variant="default"
           onConfirm={handleRestoreEmployee}
+        />
+        <ActionConfirmationDialog
+          open={categoryToDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setCategoryToDelete(null);
+          }}
+          title="Delete Expense Category"
+          description={`Delete "${categoryToDelete?.categoryName ?? "this category"}"? Categories used by existing expenses cannot be deleted.`}
+          confirmLabel="Delete Category"
+          pendingLabel="Deleting..."
+          pending={deletingCategoryId !== null}
+          onConfirm={handleDeleteCategory}
         />
       </div>
     </>

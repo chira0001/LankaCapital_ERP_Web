@@ -20,6 +20,7 @@ import java.util.List;
 public interface AdministrativeExpenseRepository extends JpaRepository<AdministrativeExpense,Long> {
     List<AdministrativeExpense> findByRequestEmployee(Employee requestEmployee);
     List<AdministrativeExpense>findByRequest(Request request);
+    boolean existsByAdministrativeExpenseCategory_Id(Integer categoryId);
     @Query("""
         SELECT expense
         FROM AdministrativeExpense expense
