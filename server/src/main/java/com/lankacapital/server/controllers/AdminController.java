@@ -194,8 +194,6 @@ public class AdminController {
             @RequestBody LoanCreateDto dto,
             Authentication authentication
     ) {
-//        loanService.addLoan(dto, authentication.getName());
-//        return new ResponseEntity<>("Loan Created", HttpStatus.CREATED);
         return new ResponseEntity<>(
                 LoanMapper.mapToLoanResponseDto(loanService.addLoan(dto, authentication.getName())),
                 HttpStatus.CREATED
@@ -413,6 +411,18 @@ public class AdminController {
         return new ResponseEntity<>(administrativeExpenseCategoryService.createNewCategory(newCategory, authentication.getName()), HttpStatus.OK);
     }
 
+    @DeleteMapping(path = "/administrative-expense-categories/{categoryId}")
+    public ResponseEntity<Void> deleteAdministrativeExpenseCategory(
+            Authentication authentication,
+            @PathVariable Integer categoryId
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        administrativeExpenseCategoryService.deleteCategory(categoryId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping(path = "/loan-summary")
     public ResponseEntity<?> fetchLoanSummary(
             @RequestParam(defaultValue = "1") int page,
@@ -446,7 +456,7 @@ public class AdminController {
         if(authentication == null || authentication.getName().isEmpty()){
             throw new ResourceNotFoundException("Token is invalid");
         }
-        return new ResponseEntity<>(assetsRegistryService.getAllAssets(), HttpStatus.CREATED);
+        return ResponseEntity.ok(assetsRegistryService.getAllAssets());
     }
 
     @PostMapping(path = "/assets")
@@ -458,6 +468,30 @@ public class AdminController {
             throw new ResourceNotFoundException("Token is invalid");
         }
         return new ResponseEntity<>(assetsRegistryService.addAssetToRegistry(assetsDto), HttpStatus.CREATED);
+    }
+
+    @PutMapping(path = "/assets/{id}")
+    public ResponseEntity<?> updateAssetInRegistry(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestBody AssetsDto assetsDto
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        return ResponseEntity.ok(assetsRegistryService.updateAsset(id, assetsDto));
+    }
+
+    @DeleteMapping(path = "/assets/{id}")
+    public ResponseEntity<Void> deleteAssetFromRegistry(
+            Authentication authentication,
+            @PathVariable Long id
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        assetsRegistryService.deleteAsset(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping(path = "/trialBalance")

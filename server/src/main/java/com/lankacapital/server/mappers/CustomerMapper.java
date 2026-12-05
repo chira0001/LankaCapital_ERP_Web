@@ -5,7 +5,6 @@ import com.lankacapital.server.entities.Customer;
 import lombok.AllArgsConstructor;
 
 import java.util.List;
-import java.util.UUID;
 
 @AllArgsConstructor
 public class CustomerMapper {
@@ -23,15 +22,6 @@ public class CustomerMapper {
 
         return customer;
     }
-    private static boolean isValidUUID(String value) {
-        try {
-            UUID.fromString(value);
-            return true;
-        } catch (IllegalArgumentException | NullPointerException e) {
-            return false;
-        }
-    }
-
     public static CustomerResponseDto mapToCustomerResponseDto(Customer customer) {
         return mapToCustomerResponseDto(customer, true);
     }
@@ -48,27 +38,7 @@ public class CustomerMapper {
 
         List<LoanResponseDto> loans = !includeLoans || customer.getLoans() == null ? List.of() :
                 customer.getLoans().stream()
-                        .map(loan -> {
-                            LoanResponseDto loanDto = new LoanResponseDto();
-
-                            loanDto.setFileNumber(CustomerMapper.isValidUUID(loan.getFileNumber()) ? "" : loan.getFileNumber());
-                            loanDto.setInterestRate(loan.getInterestRate() == null ? 0.0 : loan.getInterestRate());
-                            loanDto.setAmount(loan.getAmount());
-                            loanDto.setCreatedAt(loan.getCreatedAt());
-                            loanDto.setNoOfInstallments(loan.getInstallment());
-                            loanDto.setDocumentCharge(loan.getDocumentCharge().doubleValue());
-                            loanDto.setEnteredBy(EmployeeMapper.mapToEmployeeResponseDto(loan.getCreatedEmployee()));
-                            loanDto.setStatus(loan.getStatus());
-
-                            CustomerInfoDto customerDto = new CustomerInfoDto();
-                            customerDto.setCustomerNIC(loan.getCustomer().getNic());
-                            customerDto.setBusinessName(loan.getCustomer().getName());
-                            customerDto.setBusinessEmail(loan.getCustomer().getEmail());
-                            customerDto.setBusinessAddress(loan.getCustomer().getAddress());
-                            customerDto.setContactNumber(loan.getCustomer().getPhoneNumber());
-
-                            return loanDto;
-                        })
+                        .map(LoanMapper::mapToLoanResponseDtoWithoutCustomerLoans)
                         .toList();
 
         dto.setNic(customer.getNic());
