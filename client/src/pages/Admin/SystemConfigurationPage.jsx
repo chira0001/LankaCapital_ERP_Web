@@ -5,8 +5,12 @@ import { ToastContainer } from "react-toastify";
 import {
   Database,
   Download,
+  Building2,
   LoaderCircle,
+  Pencil,
+  Plus,
   RotateCcw,
+  Save,
   Settings2,
   Tags,
   Trash2,
@@ -22,6 +26,25 @@ import {
 } from "@/component/ui/dialog";
 
 const roles = ["ADMIN", "RECEPTIONIST", "FO"];
+const emptyAsset = {
+  assetName: "",
+  purchasedMonth: "",
+  depreciationMonth: "",
+  rate: "",
+  amount: "",
+};
+const isValidAsset = (asset) =>
+  Boolean(
+    asset.assetName.trim() &&
+      asset.purchasedMonth &&
+      asset.depreciationMonth &&
+      asset.rate !== "" &&
+      Number.isFinite(Number(asset.rate)) &&
+      Number(asset.rate) >= 0 &&
+      asset.amount !== "" &&
+      Number.isFinite(Number(asset.amount)) &&
+      Number(asset.amount) >= 0
+  );
 
 const LoadingTableSkeleton = () => (
   <div className="p-4 sm:p-6">
@@ -72,6 +95,115 @@ const SystemConfigurationPage = () => {
   const [categorySaving, setCategorySaving] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState(null);
   const [deletingCategoryId, setDeletingCategoryId] = useState(null);
+  const [assets, setAssets] = useState([]);
+  const [assetsLoading, setAssetsLoading] = useState(false);
+  const [assetsError, setAssetsError] = useState(null);
+  const [newAsset, setNewAsset] = useState(emptyAsset);
+  const [editingAssetId, setEditingAssetId] = useState(null);
+  const [editingAsset, setEditingAsset] = useState(emptyAsset);
+  const [assetSaving, setAssetSaving] = useState(false);
+  const [assetToDelete, setAssetToDelete] = useState(null);
+  const [deletingAssetId, setDeletingAssetId] = useState(null);
+
+  const fetchAssets = async () => {
+    setAssetsLoading(true);
+    setAssetsError(null);
+    try {
+      const response = await axiosAPI.get("/admin/assets");
+      if (!Array.isArray(response.data)) {
+        throw new Error("Unexpected asset list response");
+      }
+      setAssets(response.data);
+    } catch (error) {
+      console.error("Failed to fetch assets:", error);
+      setAssetsError("Unable to load assets. Please close and reopen this window to retry.");
+      toast.error("Failed to load assets");
+    } finally {
+      setAssetsLoading(false);
+    }
+  };
+
+  const openAssets = () => {
+    setActiveFunction("assets");
+    fetchAssets();
+  };
+
+  const handleAddAsset = async (event) => {
+    event.preventDefault();
+    if (!isValidAsset(newAsset)) {
+      toast.error("Enter a name, dates, and valid non-negative asset values");
+      return;
+    }
+
+    try {
+      setAssetSaving(true);
+      await axiosAPI.post("/admin/assets", {
+        ...newAsset,
+        amount: newAsset.amount,
+      });
+      setNewAsset(emptyAsset);
+      toast.success("Asset added successfully");
+      await fetchAssets();
+    } catch (error) {
+      console.error("Failed to add asset:", error);
+      toast.error(error.response?.data?.message || "Failed to add asset");
+    } finally {
+      setAssetSaving(false);
+    }
+  };
+
+  const handleSaveAsset = async (event) => {
+    event.preventDefault();
+    if (editingAssetId === null) return;
+    if (!isValidAsset(editingAsset)) {
+      toast.error("Enter a name, dates, and valid non-negative asset values");
+      return;
+    }
+
+    try {
+      setAssetSaving(true);
+      const response = await axiosAPI.put(
+        `/admin/assets/${editingAssetId}`,
+        editingAsset
+      );
+      setAssets((currentAssets) =>
+        currentAssets.map((asset) =>
+          asset.id === editingAssetId ? response.data : asset
+        )
+      );
+      setEditingAssetId(null);
+      setEditingAsset(emptyAsset);
+      toast.success("Asset updated successfully");
+    } catch (error) {
+      console.error("Failed to update asset:", error);
+      toast.error(error.response?.data?.message || "Failed to update asset");
+    } finally {
+      setAssetSaving(false);
+    }
+  };
+
+  const handleDeleteAsset = async () => {
+    if (!assetToDelete) return;
+
+    try {
+      setDeletingAssetId(assetToDelete.id);
+      await axiosAPI.delete(`/admin/assets/${assetToDelete.id}`);
+      setAssets((currentAssets) =>
+        currentAssets.filter((asset) => asset.id !== assetToDelete.id)
+      );
+      if (editingAssetId === assetToDelete.id) {
+        setEditingAssetId(null);
+        setEditingAsset(emptyAsset);
+      }
+      setAssetToDelete(null);
+      toast.success("Asset deleted successfully");
+    } catch (error) {
+      console.error("Failed to delete asset:", error);
+      toast.error(error.response?.data?.message || "Failed to delete asset");
+    } finally {
+      setDeletingAssetId(null);
+    }
+  };
 
   const fetchExpenseCategories = async () => {
     setExpenseCategoriesLoading(true);
@@ -288,7 +420,7 @@ const SystemConfigurationPage = () => {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             <button
               type="button"
               onClick={() => setActiveFunction("salary")}
@@ -335,6 +467,18 @@ const SystemConfigurationPage = () => {
               </span>
               <span className="block text-base font-semibold text-gray-900">Database Backup</span>
               <span className="mt-1 block text-sm text-gray-500">Export database records to an Excel workbook.</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openAssets}
+              className="group rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <span className="mb-4 inline-flex rounded-xl bg-cyan-50 p-3 text-cyan-700">
+                <Building2 aria-hidden="true" size={22} />
+              </span>
+              <span className="block text-base font-semibold text-gray-900">Asset Registry</span>
+              <span className="mt-1 block text-sm text-gray-500">Add, edit, or delete assets.</span>
             </button>
           </div>
 
@@ -748,6 +892,303 @@ const SystemConfigurationPage = () => {
             </DialogContent>
           </Dialog>
 
+          <Dialog
+            open={activeFunction === "assets"}
+            onOpenChange={(open) => {
+              if (!open) {
+                setActiveFunction(null);
+                setEditingAssetId(null);
+              }
+            }}
+          >
+            <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Asset Registry</DialogTitle>
+                <DialogDescription>
+                  Add assets or edit the details of an existing asset.
+                </DialogDescription>
+              </DialogHeader>
+
+              <form
+                onSubmit={handleAddAsset}
+                className="grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-5"
+              >
+                <input
+                  type="text"
+                  required
+                  maxLength={255}
+                  placeholder="Asset name"
+                  aria-label="Asset name"
+                  value={newAsset.assetName}
+                  onChange={(event) =>
+                    setNewAsset((asset) => ({ ...asset, assetName: event.target.value }))
+                  }
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <input
+                  type="date"
+                  required
+                  aria-label="Purchased date"
+                  value={newAsset.purchasedMonth}
+                  onChange={(event) =>
+                    setNewAsset((asset) => ({ ...asset, purchasedMonth: event.target.value }))
+                  }
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <input
+                  type="date"
+                  required
+                  aria-label="Depreciation date"
+                  value={newAsset.depreciationMonth}
+                  onChange={(event) =>
+                    setNewAsset((asset) => ({ ...asset, depreciationMonth: event.target.value }))
+                  }
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="any"
+                  placeholder="Rate (%)"
+                  aria-label="Rate percentage"
+                  value={newAsset.rate}
+                  onChange={(event) =>
+                    setNewAsset((asset) => ({ ...asset, rate: event.target.value }))
+                  }
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    step="0.01"
+                    placeholder="Amount (LKR)"
+                    aria-label="Amount in LKR"
+                    value={newAsset.amount}
+                    onChange={(event) =>
+                      setNewAsset((asset) => ({ ...asset, amount: event.target.value }))
+                    }
+                    className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                  <button
+                    type="submit"
+                    disabled={assetSaving}
+                    aria-label="Add asset"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {assetSaving ? (
+                      <LoaderCircle aria-hidden="true" className="animate-spin" size={16} />
+                    ) : (
+                      <Plus aria-hidden="true" size={16} />
+                    )}
+                    Add
+                  </button>
+                </div>
+              </form>
+
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                {assetsLoading ? (
+                  <div className="flex items-center justify-center gap-2 p-8 text-sm text-gray-500">
+                    <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
+                    Loading assets...
+                  </div>
+                ) : assetsError ? (
+                  <p role="alert" className="p-6 text-sm text-red-700">{assetsError}</p>
+                ) : assets.length === 0 ? (
+                  <p className="p-8 text-center text-sm text-gray-500">
+                    No assets are available.
+                  </p>
+                ) : (
+                  <table className="min-w-[900px] w-full text-left text-sm">
+                    <thead className="bg-gray-50 text-xs font-semibold text-gray-600">
+                      <tr>
+                        <th className="px-3 py-3">Asset</th>
+                        <th className="px-3 py-3">Purchased</th>
+                        <th className="px-3 py-3">Depreciated</th>
+                        <th className="px-3 py-3">Rate (%)</th>
+                        <th className="px-3 py-3">Amount (LKR)</th>
+                        <th className="px-3 py-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {assets.map((asset) => {
+                        const isEditing = editingAssetId === asset.id;
+                        const cellInputClass =
+                          "w-full min-w-24 rounded-md border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
+                        return (
+                          <tr key={asset.id}>
+                            <td className="px-3 py-2">
+                              {isEditing ? (
+                                <input
+                                  type="text"
+                                  required
+                                  value={editingAsset.assetName}
+                                  onChange={(event) =>
+                                    setEditingAsset((value) => ({
+                                      ...value,
+                                      assetName: event.target.value,
+                                    }))
+                                  }
+                                  className={cellInputClass}
+                                  aria-label="Asset name"
+                                />
+                              ) : (
+                                asset.assetName || "—"
+                              )}
+                            </td>
+                            <td className="px-3 py-2">
+                              {isEditing ? (
+                                <input
+                                  type="date"
+                                  required
+                                  value={editingAsset.purchasedMonth}
+                                  onChange={(event) =>
+                                    setEditingAsset((value) => ({
+                                      ...value,
+                                      purchasedMonth: event.target.value,
+                                    }))
+                                  }
+                                  className={cellInputClass}
+                                  aria-label="Purchased date"
+                                />
+                              ) : (
+                                asset.purchasedMonth || "—"
+                              )}
+                            </td>
+                            <td className="px-3 py-2">
+                              {isEditing ? (
+                                <input
+                                  type="date"
+                                  required
+                                  value={editingAsset.depreciationMonth}
+                                  onChange={(event) =>
+                                    setEditingAsset((value) => ({
+                                      ...value,
+                                      depreciationMonth: event.target.value,
+                                    }))
+                                  }
+                                  className={cellInputClass}
+                                  aria-label="Depreciation date"
+                                />
+                              ) : (
+                                asset.depreciationMonth || "—"
+                              )}
+                            </td>
+                            <td className="px-3 py-2">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  required
+                                  min="0"
+                                  step="any"
+                                  value={editingAsset.rate}
+                                  onChange={(event) =>
+                                    setEditingAsset((value) => ({
+                                      ...value,
+                                      rate: event.target.value,
+                                    }))
+                                  }
+                                  className={cellInputClass}
+                                  aria-label="Rate percentage"
+                                />
+                              ) : (
+                                asset.rate ?? "—"
+                              )}
+                            </td>
+                            <td className="px-3 py-2">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  required
+                                  min="0"
+                                  step="0.01"
+                                  value={editingAsset.amount}
+                                  onChange={(event) =>
+                                    setEditingAsset((value) => ({
+                                      ...value,
+                                      amount: event.target.value,
+                                    }))
+                                  }
+                                  className={cellInputClass}
+                                  aria-label="Amount in LKR"
+                                />
+                              ) : (
+                                asset.amount ?? "—"
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right">
+                              {isEditing ? (
+                                <div className="inline-flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={handleSaveAsset}
+                                    disabled={assetSaving}
+                                    className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                                  >
+                                    {assetSaving ? (
+                                      <LoaderCircle aria-hidden="true" className="animate-spin" size={14} />
+                                    ) : (
+                                      <Save aria-hidden="true" size={14} />
+                                    )}
+                                    Save
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingAssetId(null);
+                                      setEditingAsset(emptyAsset);
+                                    }}
+                                    disabled={assetSaving}
+                                    className="rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="inline-flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingAssetId(asset.id);
+                                      setEditingAsset({
+                                        assetName: asset.assetName ?? "",
+                                        purchasedMonth: asset.purchasedMonth ?? "",
+                                        depreciationMonth: asset.depreciationMonth ?? "",
+                                        rate: asset.rate == null ? "" : String(asset.rate),
+                                        amount: asset.amount == null ? "" : String(asset.amount),
+                                      });
+                                    }}
+                                    disabled={assetSaving || deletingAssetId !== null}
+                                    className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                                  >
+                                    <Pencil aria-hidden="true" size={14} />
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAssetToDelete(asset)}
+                                    disabled={assetSaving || deletingAssetId !== null}
+                                    className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                                  >
+                                    <Trash2 aria-hidden="true" size={14} />
+                                    Delete
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+
         </div>
 
         <ActionConfirmationDialog
@@ -774,6 +1215,18 @@ const SystemConfigurationPage = () => {
           pendingLabel="Deleting..."
           pending={deletingCategoryId !== null}
           onConfirm={handleDeleteCategory}
+        />
+        <ActionConfirmationDialog
+          open={assetToDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setAssetToDelete(null);
+          }}
+          title="Delete Asset"
+          description={`Delete "${assetToDelete?.assetName ?? "this asset"}"? Assets referenced by financial note records cannot be deleted.`}
+          confirmLabel="Delete Asset"
+          pendingLabel="Deleting..."
+          pending={deletingAssetId !== null}
+          onConfirm={handleDeleteAsset}
         />
       </div>
     </>

@@ -9,6 +9,8 @@ import java.util.List;
 
 @Repository
 public interface FinancialNoteDataRepository extends JpaRepository<FinancialNoteData, Long> {
+    boolean existsByAssetsRegistry_Id(Long assetId);
+
     List<FinancialNoteData> findByFinancialDateBetween(
             LocalDate start,
             LocalDate end

@@ -470,6 +470,30 @@ public class AdminController {
         return new ResponseEntity<>(assetsRegistryService.addAssetToRegistry(assetsDto), HttpStatus.CREATED);
     }
 
+    @PutMapping(path = "/assets/{id}")
+    public ResponseEntity<?> updateAssetInRegistry(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestBody AssetsDto assetsDto
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        return ResponseEntity.ok(assetsRegistryService.updateAsset(id, assetsDto));
+    }
+
+    @DeleteMapping(path = "/assets/{id}")
+    public ResponseEntity<Void> deleteAssetFromRegistry(
+            Authentication authentication,
+            @PathVariable Long id
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        assetsRegistryService.deleteAsset(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping(path = "/trialBalance")
     public ResponseEntity<?> addToTrialBalance(
             Authentication authentication,
