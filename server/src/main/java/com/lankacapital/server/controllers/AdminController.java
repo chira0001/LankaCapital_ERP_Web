@@ -674,7 +674,7 @@ public class AdminController {
                 .body(report);
     }
 
-    @GetMapping("/export")
+    @GetMapping("/database/export")
     public ResponseEntity<byte[]> exportDatabase(Authentication authentication)
             throws SQLException, IOException {
         if (authentication == null || authentication.getName() == null
