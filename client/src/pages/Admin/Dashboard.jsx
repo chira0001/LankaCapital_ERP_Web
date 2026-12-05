@@ -204,7 +204,7 @@ export default function Dashboard() {
               <ChartNoAxesCombined size={15} />
               Executive overview
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 md:text-[28px]">
+            <h1 className="text-2xl mt-1.5 font-bold tracking-tight text-slate-950 md:text-[28px]">
               Financial dashboard
             </h1>
             <p className="mt-1.5 text-xs text-slate-500">
