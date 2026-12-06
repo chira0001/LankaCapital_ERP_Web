@@ -22,17 +22,35 @@ public interface TrialBalanceDataRepository extends JpaRepository<TrialBalanceDa
     @Query(value = """
             SELECT COALESCE(SUM(
                 CASE
+                    WHEN transaction_type = 'DR' THEN amount
+                    WHEN transaction_type = 'CR' THEN -amount
+                    ELSE 0
+                END
+                ), 0)
+            FROM trial_balance
+            WHERE account_type = 'Assets' OR account_type = 'BankAccounts'
+              AND financial_date >= :start
+              AND financial_date <= :endExclusive
+        """, nativeQuery = true)
+    BigDecimal fetchTotalAssets(
+            @Param("start") LocalDate start,
+            @Param("endExclusive") LocalDate endExclusive
+    );
+
+    @Query(value = """
+            SELECT COALESCE(SUM(
+                CASE
                     WHEN transaction_type = 'CR' THEN amount
                     WHEN transaction_type = 'DR' THEN -amount
                     ELSE 0
                 END
                 ), 0)
             FROM trial_balance
-            WHERE account_type = 'Equity'
+            WHERE account_type = 'Liabilities'
               AND financial_date >= :start
-              AND financial_date < :endExclusive
+              AND financial_date <= :endExclusive
         """, nativeQuery = true)
-    BigDecimal fetchTotalCapital(
+    BigDecimal fetchTotalLiabilities(
             @Param("start") LocalDate start,
             @Param("endExclusive") LocalDate endExclusive
     );

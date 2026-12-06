@@ -247,7 +247,7 @@ export default function Dashboard() {
             value={dashboard.netWorth}
             icon={<BriefcaseBusiness size={18} strokeWidth={2} />}
             tone="violet"
-            helper="Equity capital + financial-year profit"
+            helper="Total Assets - Total Liabilities"
           />
         </section>
 
