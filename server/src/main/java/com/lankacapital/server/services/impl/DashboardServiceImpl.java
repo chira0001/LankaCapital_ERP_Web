@@ -6,6 +6,7 @@ import com.lankacapital.server.queryProjectors.DashboardMonthlyExpenseProjection
 import com.lankacapital.server.queryProjectors.DashboardMonthlyLoanIncomeProjection;
 import com.lankacapital.server.repositories.AdministrativeExpenseRepository;
 import com.lankacapital.server.repositories.LoanRepository;
+import com.lankacapital.server.repositories.ReportsRepository.AssetsRegistryRepository;
 import com.lankacapital.server.repositories.ReportsRepository.TrialBalanceDataRepository;
 import com.lankacapital.server.services.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -32,12 +33,13 @@ public class DashboardServiceImpl implements DashboardService {
     private final LoanRepository loanRepository;
     private final AdministrativeExpenseRepository administrativeExpenseRepository;
     private final TrialBalanceDataRepository trialBalanceDataRepository;
+    private final AssetsRegistryRepository assetsRegistryRepository;
 
     @Override
     public FinancialDashboardDto getFinancialDashboard() {
         LocalDate today = LocalDate.now();
         LocalDate periodStart = fiscalPeriodStart(today);
-        LocalDate periodEndExclusive = today.plusDays(1);
+        LocalDate periodEndExclusive = periodStart.plusYears(1).minusDays(1);
         LocalDateTime startDateTime = periodStart.atStartOfDay();
         LocalDateTime endDateTime = periodEndExclusive.atStartOfDay();
 
@@ -91,16 +93,24 @@ public class DashboardServiceImpl implements DashboardService {
             monthlyData.add(monthDto);
         }
 
-        BigDecimal capital = zeroIfNull(
-                trialBalanceDataRepository.fetchTotalCapital(periodStart, periodEndExclusive)
+        BigDecimal assets = zeroIfNull(
+                trialBalanceDataRepository.fetchTotalAssets(periodStart, periodEndExclusive)
+        ).add(zeroIfNull(
+                assetsRegistryRepository.fetchTotalAssets()
+        ));
+        BigDecimal liabilities = zeroIfNull(
+                trialBalanceDataRepository.fetchTotalLiabilities(periodStart, periodEndExclusive)
         );
+
         BigDecimal netProfit = totalIncome.subtract(totalExpense);
 
         FinancialDashboardDto dto = new FinancialDashboardDto();
         dto.setTotalIncome(totalIncome);
         dto.setTotalExpense(totalExpense);
         dto.setNetProfit(netProfit);
-        dto.setNetWorth(capital.add(netProfit));
+
+        dto.setNetWorth(assets.subtract(liabilities));
+
         dto.setFiscalPeriodStart(periodStart);
         dto.setFiscalPeriodEnd(periodStart.plusYears(1).minusDays(1));
         dto.setAsOfDate(today);
