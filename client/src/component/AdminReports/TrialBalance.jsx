@@ -143,6 +143,12 @@ const TrialBalance = ({ periodStartDate, periodEndDate }) => {
         setShowDeleteConfirmation(false);
     }, [tbEditIndex, resetTBForm]);
 
+    const clearTrialBalanceArray = useCallback(() => {
+        setTrialBalanceArray([]);
+        setTbEditIndex(null);
+        setIsEditTrialBalanceData(false);
+        resetTBForm();
+    }, [resetTBForm]);
     const handleSaveTBData = useCallback(async () => {
         try {
             setIsSavingTB(true);
@@ -249,13 +255,6 @@ const TrialBalance = ({ periodStartDate, periodEndDate }) => {
                     {isSavingTB ? "Data Adding..." : "Add Data"}
                 </Button>
 
-                <Button
-                    onClick={handleSaveTBData}
-                    className="w-full sm:w-auto"
-                    disabled={isSavingTB || !canAddOrSave}
-                >
-                    {isSavingTB ? "Data Saving..." : "Save Data"}
-                </Button>
             </div>
 
             <div className="mt-3">
@@ -286,6 +285,24 @@ const TrialBalance = ({ periodStartDate, periodEndDate }) => {
                     </table>
                 )}
             </div>
+
+            {trialBalanceArray.length > 0 && (
+                <div className="mt-3 flex justify-end gap-3">
+                    <Button
+                        onClick={clearTrialBalanceArray}
+                        className="w-full sm:w-auto bg-white text-black border border-black"
+                    >
+                        Clear Data
+                    </Button>
+                    <Button
+                        onClick={handleSaveTBData}
+                        className="w-full sm:w-auto"
+                        disabled={isSavingTB || !canAddOrSave}
+                    >
+                        {isSavingTB ? "Data Saving..." : "Save Data"}
+                    </Button>
+                </div>
+            )}
 
             {existingTrialBalance.length > 0 && (
                 <div className="mt-3">
