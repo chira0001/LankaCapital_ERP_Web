@@ -382,7 +382,7 @@ const FinancialReportsPage = () => {
                             id="purchasedMonth"
                             type="date"
                             name="purchasedMonth"
-                            className="mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
+                            className="date-input mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                             onChange={(e) => {
                               setAssetsPayload((prev) => ({
                                 ...prev,
@@ -401,7 +401,7 @@ const FinancialReportsPage = () => {
                             id="depreciationMonth"
                             type="date"
                             name="depreciationMonth"
-                            className="mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
+                            className="date-input mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                             onChange={(e) => {
                               setAssetsPayload((prev) => ({
                                 ...prev,

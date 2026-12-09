@@ -34,6 +34,7 @@ public class SalaryServiceImpl implements SalaryService {
     private static final int SCALE = 2;
 
     @Override
+    @Transactional
     public void addSalaryToEmployee(List<EmployeeSalaryAddDto> dtoList, String username) {
 
         if (dtoList == null || dtoList.isEmpty()) {
@@ -116,6 +117,7 @@ public class SalaryServiceImpl implements SalaryService {
     }
 
     @Override
+    @Transactional
     public List<SalaryResponseDto> fetchSalaryDetails(String yearMonth) {
         try{
             if (!salaryRepository.existsByMonth(yearMonth)){

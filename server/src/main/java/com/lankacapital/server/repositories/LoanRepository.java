@@ -93,6 +93,7 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
         select l
         from Loan l
         left join l.customer c
+        left join l.createdEmployee e
         where l.fileNumber is not null
           and (
                 (:isReceptionist = true and l.fileNumber like '________-____-____-____-____________')
@@ -102,12 +103,19 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
                 :search is null or :search = '' or
                 lower(l.fileNumber) like lower(concat('%', :search, '%')) or
                 lower(c.nic) like lower(concat('%', :search, '%')) or
-                lower(c.name) like lower(concat('%', :search, '%'))
+                lower(c.name) like lower(concat('%', :search, '%')) or
+                lower(e.firstName) like lower(concat('%', :search, '%')) or
+                lower(e.lastName) like lower(concat('%', :search, '%')) or
+                lower(concat(e.firstName, concat(' ', e.lastName))) like lower(concat('%', :search, '%')) or
+                lower(cast(l.amount as string)) like lower(concat('%', :search, '%')) or
+                lower(cast(l.createdAt as string)) like lower(concat('%', :search, '%'))
           )
+          and (:status is null or l.status = :status)
     """)
-    Page<Loan> findLoansForRoleWithSearch(
+    Page<Loan> findLoansForRoleWithFilters(
             @Param("isReceptionist") boolean isReceptionist,
             @Param("search") String search,
+            @Param("status") LoanStatus status,
             Pageable pageable
     );
 

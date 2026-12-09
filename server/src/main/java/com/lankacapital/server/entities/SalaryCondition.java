@@ -6,7 +6,11 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "salary_conditions")
+@Table(name = "salary_conditions",
+        indexes = {
+                @Index(
+                        name = "idx_salary_conditions_id", columnList = "id")
+        })
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

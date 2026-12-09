@@ -12,7 +12,12 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "administrative_expense")
+@Table(
+        name = "administrative_expense",
+        indexes = {
+            @Index(name = "idx_admin_expenses_id", columnList = "id")
+        }
+)
 @AllArgsConstructor
 @NoArgsConstructor
 @Data

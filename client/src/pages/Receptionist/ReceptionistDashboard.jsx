@@ -126,7 +126,7 @@ const ReceptionistDashboard = () => {
         <>
             <ToastContainer position="top-right" autoClose={3000} />
 
-            <div className='bg-gray-100 w-full text-black flex h-screen flex-col gap-3 overflow-hidden p-3 md:flex-row md:gap-8 md:p-6'>
+            <div className='compact-text flex h-screen w-full flex-col gap-3 overflow-hidden bg-gray-100 p-3 text-black md:flex-row md:gap-8 md:p-6'>
                 {/* Sidebar */}
                 <div className='flex gap-2 overflow-x-auto overflow-y-hidden rounded-2xl bg-white p-2 shadow-xl md:w-fit md:flex-col md:overflow-auto md:overflow-x-hidden md:px-3 md:py-6'>
                     {panelNames.map((value, key) => (

@@ -4,7 +4,7 @@ import com.lankacapital.server.dtos.*;
 import com.lankacapital.server.entities.DailyCollection;
 import com.lankacapital.server.mappers.EmployeeMapper;
 import com.lankacapital.server.repositories.DailyCollectionRepository;
-//import com.lankacapital.server.services.FinancialStatementService;
+import org.springframework.transaction.annotation.Transactional;
 import com.lankacapital.server.services.ReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +21,7 @@ public class ReportServiceImpl implements ReportService {
     private final DailyCollectionRepository dailyCollectionRepository;
 
     @Override
+    @Transactional
     public List<DailyCollectionResponseDto> getDailyCollectionDetails(LocalDate date) {
 
         LocalDateTime start = date.atStartOfDay();
@@ -52,6 +53,7 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
+    @Transactional
     public DailyCollectionSummaryDto getDailyCollectionSummary(LocalDate date) {
 
         LocalDateTime start = date.atStartOfDay();
@@ -76,24 +78,4 @@ public class ReportServiceImpl implements ReportService {
 
         return dto;
     }
-
-
-//    private final FinancialStatementService financialStatementService;
-//
-//    @Override
-//    public FinancialReportDto getAnnualFinancialReport(String year) {
-//        return financialStatementService.getAnnualFinancialReport(year);
-//    }
-//
-//    @Override
-//    public BalanceSheetDto getAnnualBalanceSheet(String year) {
-//        return financialStatementService.getAnnualBalanceSheet(year);
-//    }
-//
-//    @Override
-//    public CashFlowDto getAnnualCashFlow(String year) {
-//        return financialStatementService.getAnnualCashFlow(year);
-//    }
-
-
 }

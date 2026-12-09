@@ -8,6 +8,8 @@ import com.lankacapital.server.repositories.SalaryConditionRepository;
 import com.lankacapital.server.services.SalaryConditionService;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 
 import java.util.List;
 
@@ -18,6 +20,7 @@ public class SalaryConditionServiceImpl implements SalaryConditionService {
     private SalaryConditionRepository salaryConditionRepository;
 
     @Override
+    @Transactional
     public SalaryCondition addNewSalaryCondition(ConditionRegisterDto dto) {
         if (salaryConditionRepository.existsByConditionName(dto.getConditionName())){
             throw new ResourceExistException("Condition already exists with name : " + dto.getConditionName());

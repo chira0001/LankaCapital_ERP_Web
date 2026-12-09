@@ -7,6 +7,7 @@ import com.lankacapital.server.exceptions.ResourceNotFoundException;
 import com.lankacapital.server.repositories.RoleRepository;
 import com.lankacapital.server.services.RoleService;
 import lombok.AllArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class RoleServiceImpl implements RoleService {
 
 
     @Override
+    @Transactional
     public Role addNewRole(RoleRegisterDto dto) {
         if(roleRepository.existsByRoleName(dto.getRoleName())){
             throw new ResourceExistException("Role already exists : " + dto.getRoleName());
@@ -46,14 +48,6 @@ public class RoleServiceImpl implements RoleService {
 
         return role;
     }
-
-
-//    @Override
-//    public Role createRole(RoleRegisterDto dto) {
-//        Role role = new Role();
-//        role.setRoleName(dto.getRoleName());
-//        return roleRepository.save(role);
-//    }
 
     @Override
     public Role getRoleById(Integer id) {

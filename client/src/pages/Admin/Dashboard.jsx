@@ -4,7 +4,6 @@ import {
   Banknote,
   BriefcaseBusiness,
   ChartNoAxesCombined,
-  LoaderCircle,
   Wallet,
 } from "lucide-react";
 import {
@@ -50,6 +49,65 @@ const chartColors = {
   profit: "#20a879",
   grid: "#e5edf8",
 };
+
+function DashboardSkeleton() {
+  return (
+    <main className="min-h-screen px-4 pb-6 pt-2 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading executive overview">
+      <div className="mx-auto max-w-[1440px] animate-pulse">
+        <header className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="w-full">
+            <div className="mb-3 h-3 w-36 rounded bg-blue-100" />
+            <div className="h-8 w-64 max-w-full rounded bg-slate-200" />
+            <div className="mt-3 h-3 w-full max-w-2xl rounded bg-slate-100" />
+          </div>
+          <div className="min-w-[230px] rounded-lg border border-blue-100 bg-white px-5 py-4 shadow-sm">
+            <div className="h-3 w-24 rounded bg-slate-200" />
+            <div className="mt-2 h-3 w-36 rounded bg-slate-100" />
+            <div className="mt-2 h-3 w-32 rounded bg-slate-100" />
+          </div>
+        </header>
+
+        <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <div className="h-3 w-24 rounded bg-slate-100" />
+                  <div className="mt-3 h-6 w-32 rounded bg-slate-200" />
+                </div>
+                <div className="h-10 w-10 rounded-lg bg-blue-50" />
+              </div>
+              <div className="mt-4 h-3 w-40 max-w-full rounded bg-slate-100" />
+            </div>
+          ))}
+        </section>
+
+        <div className="grid gap-5 xl:grid-cols-2">
+          {[0, 1, 2].map((index) => (
+            <section
+              key={index}
+              className={`min-w-0 rounded-xl border border-blue-100 bg-white p-5 shadow-sm ${index === 2 ? "xl:col-span-2" : ""}`}
+            >
+              <div className="mb-4">
+                <div className="h-5 w-56 max-w-full rounded bg-slate-200" />
+                <div className="mt-2 h-3 w-full max-w-md rounded bg-slate-100" />
+              </div>
+              <div className="flex h-[280px] items-end justify-around gap-3 px-4 pb-8">
+                {Array.from({ length: 8 }).map((_, barIndex) => (
+                  <div
+                    key={barIndex}
+                    className="w-full max-w-10 rounded-t bg-blue-50"
+                    style={{ height: `${30 + ((barIndex * 17) % 55)}%` }}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
 
 function CurrencyTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -168,12 +226,7 @@ export default function Dashboard() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center text-slate-500">
-        <LoaderCircle className="mr-3 animate-spin" size={22} />
-        Loading executive dashboard…
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (error) {

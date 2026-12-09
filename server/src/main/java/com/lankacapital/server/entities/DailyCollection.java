@@ -13,7 +13,13 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "daily_collections",
-        indexes = @Index(name = "idx_daily_collections_paid_at", columnList = "paid_at")
+        indexes = {
+                @Index(name = "idx_daily_collections_paid_at", columnList = "paid_at"),
+                @Index(
+                        name = "idx_daily_collections_entered_by_paid_at_id",
+                        columnList = "entered_by, paid_at, id"
+                )
+        }
 )
 @AllArgsConstructor
 @NoArgsConstructor
