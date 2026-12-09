@@ -329,22 +329,22 @@ const AdministrativeExpensePage = () => {
 
         <div className="lg:mx-auto lg:max-w-7xl mb-4 grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end sm:p-4">
           <label className="block">
-            <span className="text-xs font-medium text-slate-500">Requester</span>
+            <span className="text-xs font-bold text-slate-500">Requester</span>
             <input
               type="search"
               value={requesterFilter}
               onChange={(e) => setRequesterFilter(e.target.value)}
               placeholder="Filter by requester name"
-              className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm font-normal"
             />
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-slate-500">Expense date</span>
+            <span className="text-xs font-bold text-slate-500">Expense date</span>
             <input
               type="date"
               value={dateFilter}
               onChange={(e) => { setDateFilter(e.target.value); setCurrentPage(1); }}
-              className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
+              className="date-input mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm font-normal"
             />
           </label>
           <button

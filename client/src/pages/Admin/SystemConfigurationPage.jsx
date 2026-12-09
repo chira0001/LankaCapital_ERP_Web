@@ -937,7 +937,7 @@ const SystemConfigurationPage = () => {
                   onChange={(event) =>
                     setNewAsset((asset) => ({ ...asset, purchasedMonth: event.target.value }))
                   }
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="date-input rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
                 <input
                   type="date"
@@ -947,7 +947,7 @@ const SystemConfigurationPage = () => {
                   onChange={(event) =>
                     setNewAsset((asset) => ({ ...asset, depreciationMonth: event.target.value }))
                   }
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="date-input rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
                 <input
                   type="number"
