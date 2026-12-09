@@ -3,6 +3,7 @@ package com.lankacapital.server.services.impl;
 import com.lankacapital.server.dtos.*;
 import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionResponseDto;
 import com.lankacapital.server.dtos.AdminDto.DailyCollectionRequestDto;
+import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.entities.DailyCollection;
 import com.lankacapital.server.entities.Employee;
 import com.lankacapital.server.entities.Loan;
@@ -16,8 +17,10 @@ import com.lankacapital.server.services.DailyCollectionService;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -37,16 +40,27 @@ public class DailyCollectionServiceImpl implements DailyCollectionService {
     private final EmployeeRepository employeeRepository;
 
     @Override
-    public List<DailyCollectionResponseDto> getLoanCollectionDetailsByFileNumber(String fileNumber) {
-        List<DailyCollection> collections = dailyCollectionRepository.findByLoanFileNumberOrderByInstallmentNumberDesc(fileNumber);
+    public PageResponse<DailyCollectionResponseDto> getLoanCollectionDetailsByFileNumber(
+            String fileNumber,
+            int page,
+            int size
+    ) {
+        int normalizedPage = Math.max(page, 1);
+        int normalizedSize = Math.min(Math.max(size, 1), 100);
+        Pageable pageable = PageRequest.of(normalizedPage - 1, normalizedSize);
+        Page<DailyCollection> collections =
+                dailyCollectionRepository.findByLoanFileNumberOrderByInstallmentNumberDescPaidAtDescIdDesc(
+                        fileNumber,
+                        pageable
+                );
 
-        if (collections.isEmpty()) {
+        if (collections.getTotalElements() == 0) {
             throw new ResourceNotFoundException("Loan " + fileNumber + " does not contain any collection");
         }
 
-        return collections.stream()
-                .map(DailyCollectionMapper::mapToDailyCollectionResponseDto)
-                .collect(Collectors.toList());
+        Page<DailyCollectionResponseDto> dtoPage =
+                collections.map(DailyCollectionMapper::mapToDailyCollectionResponseDto);
+        return PageResponse.from(dtoPage, normalizedPage);
     }
 
     @Override
@@ -117,17 +131,30 @@ public class DailyCollectionServiceImpl implements DailyCollectionService {
     }
 
     @Override
-    public List<AdminDailyCollectionResponseDto> getDailyCollections(DailyCollectionRequestDto dailyCollectionRequestDto) {
+    public PageResponse<AdminDailyCollectionResponseDto> getDailyCollections(
+            DailyCollectionRequestDto dailyCollectionRequestDto,
+            int page,
+            int size
+    ) {
         LocalDate start = LocalDate.parse(dailyCollectionRequestDto.getStartDate());
         LocalDate end = LocalDate.parse(dailyCollectionRequestDto.getEndDate());
 
         LocalDateTime startDate = start.atStartOfDay();
         LocalDateTime endDate = end.plusDays(1).atStartOfDay().minusNanos(1);
 
-        List<DailyCollection> collections =
-                dailyCollectionRepository.findDetailedByPaidAtBetween(startDate, endDate);
+        int normalizedPage = Math.max(page, 1);
+        int normalizedSize = Math.min(Math.max(size, 1), 100);
+        Pageable pageable = PageRequest.of(
+                normalizedPage - 1,
+                normalizedSize,
+                Sort.by(Sort.Direction.DESC, "paidAt").and(Sort.by(Sort.Direction.DESC, "id"))
+        );
+        Page<DailyCollection> collections =
+                dailyCollectionRepository.findDetailedByPaidAtBetween(startDate, endDate, pageable);
 
-        return collections.stream().map(DailyCollectionMapper::mapToAdminDailyCollectionResponseDto).toList();
+        Page<AdminDailyCollectionResponseDto> dtoPage =
+                collections.map(DailyCollectionMapper::mapToAdminDailyCollectionResponseDto);
+        return PageResponse.from(dtoPage, normalizedPage);
     }
 
 //    @Override

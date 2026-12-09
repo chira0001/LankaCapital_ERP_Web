@@ -14,7 +14,9 @@ const RECORDS_PER_PAGE = 10;
 
 const FieldOfficerPerformancePage = () => {
   const [performanceData, setPerformanceData] = useState([]);
-  const [officerPages, setOfficerPages] = useState({});
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
   const [todayCollection, setTodayCollection] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -45,26 +47,37 @@ const FieldOfficerPerformancePage = () => {
     fetchTodayCollection();
   }, []);
 
-  const fetchDailyCollectionDetails = async () => {
+  async function fetchDailyCollectionDetails(requestedPage = 1) {
     setLoading(true);
     try {
       const response = await axiosAPI.get('/admin/dailyCollections', {
         params: {
           startDate: dateParam.startDate,
           endDate: dateParam.endDate,
+          page: requestedPage,
+          size: RECORDS_PER_PAGE,
         },
       });
 
-      setPerformanceData(Array.isArray(response.data) ? response.data : []);
-      setOfficerPages({});
+      if (!Array.isArray(response.data.content)) {
+        throw new Error('Invalid paginated daily collections response');
+      }
+
+      setPerformanceData(response.data.content);
+      setPage(Number(response.data.page) || requestedPage);
+      setTotalPages(Math.max(Number(response.data.totalPages) || 1, 1));
+      setTotalElements(Number(response.data.totalElements) || 0);
     } catch (error) {
       console.error('Failed to fetch performance data:', error);
       setPerformanceData([]);
-      setOfficerPages({});
+      setPage(1);
+      setTotalPages(1);
+      setTotalElements(0);
+      toast.error('Failed to fetch performance data');
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   const groupedByOfficer = useMemo(() => {
     return performanceData.reduce((acc, item) => {
@@ -82,6 +95,9 @@ const FieldOfficerPerformancePage = () => {
       return acc;
     }, {});
   }, [performanceData]);
+
+  const startRecord = totalElements === 0 ? 0 : (page - 1) * RECORDS_PER_PAGE + 1;
+  const endRecord = Math.min(page * RECORDS_PER_PAGE, totalElements);
 
   // ===================== LOADING SKELETON =====================
   const OfficerCardSkeleton = () => (
@@ -172,7 +188,7 @@ const FieldOfficerPerformancePage = () => {
             </div>
 
             <button
-              onClick={fetchDailyCollectionDetails}
+              onClick={() => fetchDailyCollectionDetails(1)}
               disabled={loading}
               aria-busy={loading}
               className="w-full rounded bg-black px-5 py-2 text-white sm:w-auto disabled:cursor-not-allowed disabled:opacity-60"
@@ -204,13 +220,8 @@ const FieldOfficerPerformancePage = () => {
               No collection data available
             </div>
           ) : (
-            Object.entries(groupedByOfficer).map(([officerId, data]) => {
-              const totalPages = Math.ceil(data.records.length / RECORDS_PER_PAGE);
-              const currentPage = Math.min(officerPages[officerId] || 1, totalPages);
-              const startIndex = (currentPage - 1) * RECORDS_PER_PAGE;
-              const pageRecords = data.records.slice(startIndex, startIndex + RECORDS_PER_PAGE);
-
-              return (
+            <div className="space-y-4">
+              {Object.entries(groupedByOfficer).map(([officerId, data]) => (
                 <div
                   key={officerId}
                   className="bg-white rounded-xl shadow border overflow-hidden"
@@ -255,7 +266,7 @@ const FieldOfficerPerformancePage = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {pageRecords.map((record, index) => (
+                      {data.records.map((record, index) => (
                         <tr key={index} className="hover:bg-gray-50">
                           <td className="px-6 py-3">
                             {record.loan?.fileNumber}
@@ -284,43 +295,35 @@ const FieldOfficerPerformancePage = () => {
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between border-t px-6 py-3 text-sm text-gray-600">
-                  <span>
-                    Showing {startIndex + 1}–{Math.min(startIndex + RECORDS_PER_PAGE, data.records.length)} of {data.records.length}
-                  </span>
-                  {totalPages > 1 && (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setOfficerPages((pages) => ({
-                          ...pages,
-                          [officerId]: currentPage - 1,
-                        }))}
-                        disabled={currentPage === 1}
-                        className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        Previous
-                      </button>
-                      <span className="px-2 py-1">
-                        Page {currentPage} of {totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setOfficerPages((pages) => ({
-                          ...pages,
-                          [officerId]: currentPage + 1,
-                        }))}
-                        disabled={currentPage === totalPages}
-                        className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  )}
-                </div>
               </div>
-              );
-            })
+              ))}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between rounded-xl border bg-white px-4 py-3 text-sm text-gray-600">
+                  <span>
+                    Showing {startRecord}–{endRecord} of {totalElements} collections
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => fetchDailyCollectionDetails(page - 1)}
+                      disabled={page === 1 || loading}
+                      className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Previous
+                    </button>
+                    <span>Page {page} of {totalPages}</span>
+                    <button
+                      type="button"
+                      onClick={() => fetchDailyCollectionDetails(page + 1)}
+                      disabled={page === totalPages || loading}
+                      className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>

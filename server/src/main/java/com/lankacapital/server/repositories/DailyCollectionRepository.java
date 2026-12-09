@@ -24,7 +24,11 @@ import java.util.UUID;
 @Repository
 public interface DailyCollectionRepository extends JpaRepository<DailyCollection, UUID> {
 
-    List<DailyCollection> findByLoanFileNumberOrderByInstallmentNumberDesc(String fileNumber);
+    @EntityGraph(attributePaths = {"employee.role", "loan"})
+    Page<DailyCollection> findByLoanFileNumberOrderByInstallmentNumberDescPaidAtDescIdDesc(
+            String fileNumber,
+            Pageable pageable
+    );
     List<DailyCollection> findByPaidAtBetween(
             LocalDateTime start,
             LocalDateTime end
@@ -48,9 +52,10 @@ public interface DailyCollectionRepository extends JpaRepository<DailyCollection
             "loan.updatedEmployee.role",
             "loan.approvedEmployee.role"
     })
-    List<DailyCollection> findDetailedByPaidAtBetween(
+    Page<DailyCollection> findDetailedByPaidAtBetween(
             LocalDateTime start,
-            LocalDateTime end
+            LocalDateTime end,
+            Pageable pageable
     );
 
     Optional<DailyCollection> findFirstByLoan_FileNumberOrderByInstallmentNumberDesc(String fileNumber);

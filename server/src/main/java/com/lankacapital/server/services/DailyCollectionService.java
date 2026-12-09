@@ -4,6 +4,7 @@ import com.lankacapital.server.dtos.*;
 
 import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionResponseDto;
 import com.lankacapital.server.dtos.AdminDto.DailyCollectionRequestDto;
+import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.dtos.DailyCollectionResponseDto;
 import com.lankacapital.server.entities.DailyCollection;
 
@@ -12,7 +13,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface DailyCollectionService {
-    List<DailyCollectionResponseDto> getLoanCollectionDetailsByFileNumber(String fileNumber);
+    PageResponse<DailyCollectionResponseDto> getLoanCollectionDetailsByFileNumber(
+            String fileNumber,
+            int page,
+            int size
+    );
 
     // Revenue Tracking methods
     BigDecimal getTodayCollection();
@@ -21,7 +26,11 @@ public interface DailyCollectionService {
 
     List<DailyCollectionDto> getAllCollections();
 
-    List<AdminDailyCollectionResponseDto> getDailyCollections(DailyCollectionRequestDto dailyCollectionRequestDto);
+    PageResponse<AdminDailyCollectionResponseDto> getDailyCollections(
+            DailyCollectionRequestDto dailyCollectionRequestDto,
+            int page,
+            int size
+    );
     String syncDailyCollection(String username, CollectionSyncDto collectionSyncDto);
     DailyCollection addDailyCollection(String username, CollectionRequestDto collectionDto);
     List<CollectionResDto> manageCollections(String username, List<CollectionReqDto> collectionReqDto);

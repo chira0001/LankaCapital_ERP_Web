@@ -378,7 +378,10 @@ public class AdminController {
     public ResponseEntity<?> getDailyCollection(
             Authentication authentication,
             @RequestParam String startDate,
-            @RequestParam String endDate)
+            @RequestParam String endDate,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    )
     {
         if(authentication == null || authentication.getName().isEmpty()){
             throw new ResourceNotFoundException("Token is invalid");
@@ -389,7 +392,7 @@ public class AdminController {
         dto.setEndDate(endDate);
 
         return new ResponseEntity<>(
-                dailyCollectionService.getDailyCollections(dto),
+                dailyCollectionService.getDailyCollections(dto, page, size),
                 HttpStatus.OK
         );
     }
