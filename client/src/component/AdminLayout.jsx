@@ -1,13 +1,20 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./AdminSidebar/AdminSidebar";
 import AdminNavbar from "./Navbar/AdminNavbar";
 import Footer from "./Footer/Footer";
 import { AdminMenuAccessProvider } from "@/lib/AdminMenuAccessContext";
 
 const AdminLayout = () => {
+  const { pathname } = useLocation();
+  const isFieldOfficerPerformance = pathname === "/ad/officers";
+
   return (
     <AdminMenuAccessProvider>
-      <div className="h-screen w-full overflow-hidden bg-gray-100">
+      <div
+        className={`h-screen w-full overflow-hidden bg-gray-100 ${
+          isFieldOfficerPerformance ? "" : "compact-text"
+        }`}
+      >
         {/* <AdminNavbar /> */}
         <div className="flex h-full flex-col overflow-hidden md:flex-row">
           <aside className="w-full shrink-0 border-b border-gray-800 bg-[#071428] md:w-fit md:min-w-[256px] md:border-b-0 md:border-r">

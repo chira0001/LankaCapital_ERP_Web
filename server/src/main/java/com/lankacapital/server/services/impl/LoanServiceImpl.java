@@ -122,6 +122,7 @@ public class LoanServiceImpl implements LoanService {
     }
 
     @Override
+    @Transactional
     public Loan addLoanToExistingCustomer(String username, FieldOfficerLoanCreateDto loanCreateDto) {
         Employee employee = employeeRepository.findByEmail(username);
         if(employee == null){
@@ -271,6 +272,7 @@ public class LoanServiceImpl implements LoanService {
 //    }
 
     @Override
+    @Transactional
     public LoanResponseDto updateLoan(String username,
                                       LoanUpdateDto loanUpdateDto,
                                       String fileNumber) {
@@ -320,6 +322,7 @@ public class LoanServiceImpl implements LoanService {
     }
 
     @Override
+    @Transactional
     public LoanResponseDto recepUpdateLoan(String username,
                                            RecepLoanUpdateDto dto,
                                            String fileNumber) {
@@ -356,6 +359,7 @@ public class LoanServiceImpl implements LoanService {
 //    Lookup at this ---------------------------------------------------------------------------
 
     @Override
+    @Transactional
     public LoanResponseDto updateInterest(InterestUpdateDTO dto, String username) {
         Loan loan = loanRepository.findByFileNumber(dto.getFileNumber())
                 .orElseThrow(()->new ResourceNotFoundException("Loan not Found "+dto.getFileNumber()));
@@ -374,6 +378,7 @@ public class LoanServiceImpl implements LoanService {
     }
 
     @Override
+    @Transactional
     public LoanResponseDto resetInterest(String fileNumber) {
         Loan loan = loanRepository.findByFileNumber(fileNumber)
                 .orElseThrow(()->new ResourceNotFoundException("Loan not founded:"+fileNumber));
@@ -396,6 +401,7 @@ public class LoanServiceImpl implements LoanService {
     }
 
     @Override
+    @Transactional
     public Loan addLoanByFieldOfficer(String username, LoanRequestDto loanRequestDto){
         Loan loan = new Loan();
         loan.setAmount(loanRequestDto.getLoanAmount());
@@ -430,6 +436,7 @@ public class LoanServiceImpl implements LoanService {
     }
 
     @Override
+    @Transactional
     public String addNewLoanByOfficer(String username, CustomerAddDto customerAddDto){
         if (customerRepository.existsById(customerAddDto.getCustomerId())) {
             throw new ResourceExistException("Customer exists with NIC : " + customerAddDto.getCustomerId());
@@ -524,6 +531,7 @@ public class LoanServiceImpl implements LoanService {
 //    }
 
     @Override
+    @Transactional
     public List<LoanManageDto> manageLoans(String username, int page){
         Employee authEmployee = employeeRepository.findByEmail(username);
         if(authEmployee == null){

@@ -69,6 +69,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public Employee addNewEmployee(String username, EmployeeAddDto dto) {
 
         if (employeeRepository.existsByNic(dto.getNic())) {
@@ -88,7 +89,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-//    @Transactional(readOnly = true)
     @Transactional
     public PageResponse<EmployeeResponseDto> getAllEmployees(String username, int page, int size, String search) {
 
@@ -126,6 +126,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public String updatePasswordByUsername(String username, PasswordRequestDto dto) {
         Employee emp = employeeRepository.findByEmail(username);
         Long status = emp.getUpdateStatus();
@@ -149,6 +150,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+@Transactional
     public EmployeeResponseDto updateEmployeeInfo(String username, EmployeeResponseDto dto) {
         Employee emp = employeeRepository.findByEmail(username);
         Long status = emp.getUpdateStatus();
@@ -219,6 +221,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public void resetEmployeePassword(String username, Long id) {
         if (!adminMenuPermissionService.isSuperAdmin(username)) {
             throw new ResponseStatusException(
@@ -235,6 +238,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public void deleteEmployee(Long id) {
 
         Employee employee = employeeRepository.findById(id)
@@ -254,6 +258,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public EmployeeResponseDto restoreDeletedEmployee(Long id) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
@@ -268,6 +273,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public List<EmployeeManageDto> manageEmployees(String username, int page) {
         Employee authEmployee = employeeRepository.findByEmail(username);
         if(authEmployee == null){
