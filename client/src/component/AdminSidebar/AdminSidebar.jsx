@@ -97,7 +97,7 @@ const Sidebar = () => {
                   key={index}
                   to={item.path}
                   className={({ isActive }) =>
-                    `shrink-0 flex items-center justify-center rounded-lg px-3 py-2 transition-all duration-200
+                    `shrink-0 flex items-center justify-center rounded-lg px-3 py-2 transition-all duration-200 hover:transform-none
                      ${isActive ? "bg-slate-800 text-white" : "hover:bg-slate-800/60 hover:text-white"}`
                   }
                   aria-label={item.name}
@@ -156,7 +156,7 @@ const Sidebar = () => {
                       <NavLink
                         to={item.path}
                         className={({ isActive }) =>
-                          `group relative flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 sm:gap-3 sm:px-4 sm:py-3 sm:text-sm
+                          `group relative flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 hover:transform-none sm:gap-3 sm:px-4 sm:py-3 sm:text-sm
                           ${
                             isActive
                               ? "bg-slate-800 text-white"
