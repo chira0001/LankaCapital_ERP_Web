@@ -252,7 +252,7 @@ const LoanApplication = () => {
                 <button
                   type="button"
                   onClick={() => setFilters(EMPTY_FILTERS)}
-                  className="h-8 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap !px-3 !py-0 !text-xs leading-none rounded-md border border-gray-300 bg-white font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
                 >
                   Clear filters
                 </button>
