@@ -1,6 +1,8 @@
 package com.lankacapital.server.controllers;
 
 import com.lankacapital.server.dtos.*;
+import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionOfficerDto;
+import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionResponseDto;
 import com.lankacapital.server.dtos.AdminDto.DailyCollectionRequestDto;
 import com.lankacapital.server.dtos.AdminDto.ReportsDtos.*;
 import com.lankacapital.server.dtos.Common.PageResponse;
@@ -375,11 +377,10 @@ public class AdminController {
     }
 
     @GetMapping(path = "/dailyCollections")
-    public ResponseEntity<?> getDailyCollection(
+    public ResponseEntity<List<AdminDailyCollectionOfficerDto>> getDailyCollection(
             Authentication authentication,
             @RequestParam String startDate,
             @RequestParam String endDate,
-            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size
     )
     {
@@ -392,8 +393,30 @@ public class AdminController {
         dto.setEndDate(endDate);
 
         return new ResponseEntity<>(
-                dailyCollectionService.getDailyCollections(dto, page, size),
+                dailyCollectionService.getDailyCollections(dto, size),
                 HttpStatus.OK
+        );
+    }
+
+    @GetMapping(path = "/dailyCollections/officers/{officerId}")
+    public ResponseEntity<PageResponse<AdminDailyCollectionResponseDto>> getDailyCollectionsByOfficer(
+            Authentication authentication,
+            @PathVariable Long officerId,
+            @RequestParam String startDate,
+            @RequestParam String endDate,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+
+        DailyCollectionRequestDto dto = new DailyCollectionRequestDto();
+        dto.setStartDate(startDate);
+        dto.setEndDate(endDate);
+
+        return ResponseEntity.ok(
+                dailyCollectionService.getDailyCollectionsByOfficer(dto, officerId, page, size)
         );
     }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import axiosAPI from '@/api/axiosAPI';
 import { UserCheck } from 'lucide-react';
@@ -14,9 +14,7 @@ const RECORDS_PER_PAGE = 10;
 
 const FieldOfficerPerformancePage = () => {
   const [performanceData, setPerformanceData] = useState([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalElements, setTotalElements] = useState(0);
+  const [loadingOfficerPages, setLoadingOfficerPages] = useState({});
   const [todayCollection, setTodayCollection] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,57 +45,62 @@ const FieldOfficerPerformancePage = () => {
     fetchTodayCollection();
   }, []);
 
-  async function fetchDailyCollectionDetails(requestedPage = 1) {
+  async function fetchDailyCollectionDetails() {
     setLoading(true);
     try {
       const response = await axiosAPI.get('/admin/dailyCollections', {
         params: {
           startDate: dateParam.startDate,
           endDate: dateParam.endDate,
-          page: requestedPage,
           size: RECORDS_PER_PAGE,
         },
       });
 
-      if (!Array.isArray(response.data.content)) {
-        throw new Error('Invalid paginated daily collections response');
+      if (!Array.isArray(response.data)) {
+        throw new Error('Invalid grouped daily collections response');
       }
 
-      setPerformanceData(response.data.content);
-      setPage(Number(response.data.page) || requestedPage);
-      setTotalPages(Math.max(Number(response.data.totalPages) || 1, 1));
-      setTotalElements(Number(response.data.totalElements) || 0);
+      setPerformanceData(response.data);
+      setLoadingOfficerPages({});
     } catch (error) {
       console.error('Failed to fetch performance data:', error);
       setPerformanceData([]);
-      setPage(1);
-      setTotalPages(1);
-      setTotalElements(0);
       toast.error('Failed to fetch performance data');
     } finally {
       setLoading(false);
     }
   }
 
-  const groupedByOfficer = useMemo(() => {
-    return performanceData.reduce((acc, item) => {
-      const officerId = item?.enteredBy?.id || 'Unknown';
+  async function fetchOfficerPage(officerId, page) {
+    setLoadingOfficerPages((current) => ({ ...current, [officerId]: true }));
+    try {
+      const response = await axiosAPI.get(`/admin/dailyCollections/officers/${officerId}`, {
+        params: {
+          startDate: dateParam.startDate,
+          endDate: dateParam.endDate,
+          page,
+          size: RECORDS_PER_PAGE,
+        },
+      });
 
-      if (!acc[officerId]) {
-        acc[officerId] = {
-          officerInfo: item?.enteredBy,
-          records: [],
-        };
+      if (!Array.isArray(response.data.content)) {
+        throw new Error('Invalid paginated officer collections response');
       }
 
-      acc[officerId].records.push(item);
-
-      return acc;
-    }, {});
-  }, [performanceData]);
-
-  const startRecord = totalElements === 0 ? 0 : (page - 1) * RECORDS_PER_PAGE + 1;
-  const endRecord = Math.min(page * RECORDS_PER_PAGE, totalElements);
+      setPerformanceData((current) =>
+        current.map((officer) =>
+          officer.officerId === officerId
+            ? { ...officer, collections: response.data }
+            : officer
+        )
+      );
+    } catch (error) {
+      console.error('Failed to fetch officer collections:', error);
+      toast.error('Failed to fetch officer collections');
+    } finally {
+      setLoadingOfficerPages((current) => ({ ...current, [officerId]: false }));
+    }
+  }
 
   // ===================== LOADING SKELETON =====================
   const OfficerCardSkeleton = () => (
@@ -188,7 +191,7 @@ const FieldOfficerPerformancePage = () => {
             </div>
 
             <button
-              onClick={() => fetchDailyCollectionDetails(1)}
+              onClick={fetchDailyCollectionDetails}
               disabled={loading}
               aria-busy={loading}
               className="w-full rounded bg-black px-5 py-2 text-white sm:w-auto disabled:cursor-not-allowed disabled:opacity-60"
@@ -215,13 +218,35 @@ const FieldOfficerPerformancePage = () => {
               <OfficerCardSkeleton />
               <OfficerCardSkeleton />
             </div>
-          ) : Object.keys(groupedByOfficer).length === 0 ? (
+          ) : performanceData.length === 0 ? (
             <div className="text-center py-20 text-gray-500">
               No collection data available
             </div>
           ) : (
             <div className="space-y-4">
-              {Object.entries(groupedByOfficer).map(([officerId, data]) => (
+              {performanceData.map((data) => {
+                const officerId = data.officerId;
+                const collectionsPage = data.collections;
+                const officerPage = collectionsPage.page;
+                const officerTotalPages = collectionsPage.totalPages;
+                const officerTotalElements = collectionsPage.totalElements;
+                const startRecord = officerTotalElements === 0
+                  ? 0
+                  : (officerPage - 1) * collectionsPage.size + 1;
+                const endRecord = Math.min(
+                  officerPage * collectionsPage.size,
+                  officerTotalElements
+                );
+                const firstVisiblePage = Math.max(
+                  1,
+                  Math.min(officerPage - 2, officerTotalPages - 4)
+                );
+                const visiblePages = Array.from(
+                  { length: Math.min(officerTotalPages, 5) },
+                  (_, index) => firstVisiblePage + index
+                );
+
+                return (
                 <div
                   key={officerId}
                   className="bg-white rounded-xl shadow border overflow-hidden"
@@ -231,11 +256,11 @@ const FieldOfficerPerformancePage = () => {
                   <UserCheck className="w-5 h-5 text-gray-600" />
                   <div>
                     <h3 className="font-bold text-lg">
-                      {data.officerInfo?.firstName} {data.officerInfo?.lastName}
+                      {data.firstName} {data.lastName}
                     </h3>
                     <p className="text-sm text-gray-500">
                       Officer ID: {officerId} | Email:{' '}
-                      {data.officerInfo?.email}
+                      {data.email}
                     </p>
                   </div>
                 </div>
@@ -266,8 +291,8 @@ const FieldOfficerPerformancePage = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {data.records.map((record, index) => (
-                        <tr key={index} className="hover:bg-gray-50">
+                      {collectionsPage.content.map((record) => (
+                        <tr key={record.id} className="hover:bg-gray-50">
                           <td className="px-6 py-3">
                             {record.loan?.fileNumber}
                           </td>
@@ -295,34 +320,47 @@ const FieldOfficerPerformancePage = () => {
                     </tbody>
                   </table>
                 </div>
-              </div>
-              ))}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between rounded-xl border bg-white px-4 py-3 text-sm text-gray-600">
+                <div className="flex items-center justify-between border-t px-6 py-3 text-sm text-gray-600">
                   <span>
-                    Showing {startRecord}–{endRecord} of {totalElements} collections
+                    Showing {startRecord}–{endRecord} of {officerTotalElements} collections
                   </span>
-                  <div className="flex items-center gap-3">
+                  {officerTotalPages > 1 && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => fetchDailyCollectionDetails(page - 1)}
-                      disabled={page === 1 || loading}
+                      onClick={() => fetchOfficerPage(officerId, officerPage - 1)}
+                      disabled={officerPage === 1 || loadingOfficerPages[officerId]}
                       className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Previous
                     </button>
-                    <span>Page {page} of {totalPages}</span>
+                    {visiblePages.map((pageNumber) => (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        onClick={() => fetchOfficerPage(officerId, pageNumber)}
+                        disabled={loadingOfficerPages[officerId]}
+                        className={`rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50 ${
+                          officerPage === pageNumber ? 'bg-gray-800 text-white' : ''
+                        }`}
+                      >
+                        {pageNumber}
+                      </button>
+                    ))}
                     <button
                       type="button"
-                      onClick={() => fetchDailyCollectionDetails(page + 1)}
-                      disabled={page === totalPages || loading}
+                      onClick={() => fetchOfficerPage(officerId, officerPage + 1)}
+                      disabled={officerPage === officerTotalPages || loadingOfficerPages[officerId]}
                       className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Next
                     </button>
                   </div>
+                  )}
                 </div>
-              )}
+              </div>
+                );
+              })}
             </div>
           )}
         </div>

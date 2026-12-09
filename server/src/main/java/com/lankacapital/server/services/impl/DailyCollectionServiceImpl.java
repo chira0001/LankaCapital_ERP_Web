@@ -2,6 +2,7 @@ package com.lankacapital.server.services.impl;
 
 import com.lankacapital.server.dtos.*;
 import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionResponseDto;
+import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionOfficerDto;
 import com.lankacapital.server.dtos.AdminDto.DailyCollectionRequestDto;
 import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.entities.DailyCollection;
@@ -131,31 +132,82 @@ public class DailyCollectionServiceImpl implements DailyCollectionService {
     }
 
     @Override
-    public PageResponse<AdminDailyCollectionResponseDto> getDailyCollections(
+    public List<AdminDailyCollectionOfficerDto> getDailyCollections(
             DailyCollectionRequestDto dailyCollectionRequestDto,
+            int size
+    ) {
+        int normalizedSize = Math.min(Math.max(size, 1), 100);
+        DateRange dateRange = dateRange(dailyCollectionRequestDto);
+        Pageable firstPage = dailyCollectionPage(1, normalizedSize);
+
+        return dailyCollectionRepository.findOfficersWithCollectionsBetween(
+                        dateRange.start(),
+                        dateRange.end()
+                ).stream()
+                .map(officer -> {
+                    Page<DailyCollection> collections =
+                            dailyCollectionRepository.findDetailedByEmployee_IdAndPaidAtBetween(
+                                    officer.getOfficerId(),
+                                    dateRange.start(),
+                                    dateRange.end(),
+                                    firstPage
+                            );
+                    AdminDailyCollectionOfficerDto dto = new AdminDailyCollectionOfficerDto();
+                    dto.setOfficerId(officer.getOfficerId());
+                    dto.setFirstName(officer.getFirstName());
+                    dto.setLastName(officer.getLastName());
+                    dto.setEmail(officer.getEmail());
+                    dto.setCollections(PageResponse.from(
+                            collections.map(DailyCollectionMapper::mapToAdminDailyCollectionResponseDto),
+                            1
+                    ));
+                    return dto;
+                })
+                .toList();
+    }
+
+    @Override
+    public PageResponse<AdminDailyCollectionResponseDto> getDailyCollectionsByOfficer(
+            DailyCollectionRequestDto dailyCollectionRequestDto,
+            Long officerId,
             int page,
             int size
     ) {
-        LocalDate start = LocalDate.parse(dailyCollectionRequestDto.getStartDate());
-        LocalDate end = LocalDate.parse(dailyCollectionRequestDto.getEndDate());
-
-        LocalDateTime startDate = start.atStartOfDay();
-        LocalDateTime endDate = end.plusDays(1).atStartOfDay().minusNanos(1);
-
+        DateRange dateRange = dateRange(dailyCollectionRequestDto);
         int normalizedPage = Math.max(page, 1);
-        int normalizedSize = Math.min(Math.max(size, 1), 100);
-        Pageable pageable = PageRequest.of(
-                normalizedPage - 1,
-                normalizedSize,
+        Pageable pageable = dailyCollectionPage(normalizedPage, Math.min(Math.max(size, 1), 100));
+        Page<DailyCollection> collections =
+                dailyCollectionRepository.findDetailedByEmployee_IdAndPaidAtBetween(
+                        officerId,
+                        dateRange.start(),
+                        dateRange.end(),
+                        pageable
+                );
+
+        return PageResponse.from(
+                collections.map(DailyCollectionMapper::mapToAdminDailyCollectionResponseDto),
+                normalizedPage
+        );
+    }
+
+    private DateRange dateRange(DailyCollectionRequestDto request) {
+        LocalDate start = LocalDate.parse(request.getStartDate());
+        LocalDate end = LocalDate.parse(request.getEndDate());
+        return new DateRange(
+                start.atStartOfDay(),
+                end.plusDays(1).atStartOfDay().minusNanos(1)
+        );
+    }
+
+    private Pageable dailyCollectionPage(int page, int size) {
+        return PageRequest.of(
+                page - 1,
+                size,
                 Sort.by(Sort.Direction.DESC, "paidAt").and(Sort.by(Sort.Direction.DESC, "id"))
         );
-        Page<DailyCollection> collections =
-                dailyCollectionRepository.findDetailedByPaidAtBetween(startDate, endDate, pageable);
-
-        Page<AdminDailyCollectionResponseDto> dtoPage =
-                collections.map(DailyCollectionMapper::mapToAdminDailyCollectionResponseDto);
-        return PageResponse.from(dtoPage, normalizedPage);
     }
+
+    private record DateRange(LocalDateTime start, LocalDateTime end) {}
 
 //    @Override
 //    public DailyCollectionSummaryDto getDailyCollectionSummary(LocalDate date) {

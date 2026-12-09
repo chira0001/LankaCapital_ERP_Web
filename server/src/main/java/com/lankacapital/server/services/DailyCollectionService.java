@@ -3,6 +3,7 @@ package com.lankacapital.server.services;
 import com.lankacapital.server.dtos.*;
 
 import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionResponseDto;
+import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionOfficerDto;
 import com.lankacapital.server.dtos.AdminDto.DailyCollectionRequestDto;
 import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.dtos.DailyCollectionResponseDto;
@@ -26,8 +27,13 @@ public interface DailyCollectionService {
 
     List<DailyCollectionDto> getAllCollections();
 
-    PageResponse<AdminDailyCollectionResponseDto> getDailyCollections(
+    List<AdminDailyCollectionOfficerDto> getDailyCollections(
             DailyCollectionRequestDto dailyCollectionRequestDto,
+            int size
+    );
+    PageResponse<AdminDailyCollectionResponseDto> getDailyCollectionsByOfficer(
+            DailyCollectionRequestDto dailyCollectionRequestDto,
+            Long officerId,
             int page,
             int size
     );
