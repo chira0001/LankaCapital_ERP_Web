@@ -7,6 +7,7 @@ import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.entities.Employee;
 
 import com.lankacapital.server.entities.SalaryMetaData;
+import com.lankacapital.server.enums.LoanStatus;
 import com.lankacapital.server.exceptions.ResourceNotFoundException;
 import com.lankacapital.server.mappers.LoanMapper;
 import com.lankacapital.server.services.*;
@@ -23,6 +24,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -188,10 +190,11 @@ public class AdminController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) LoanStatus status,
             Authentication authentication
     ) {
         return ResponseEntity.ok(
-                loanService.getAllLoans(authentication.getName(), page, size, search)
+                loanService.getAllLoans(authentication.getName(), page, size, search, status)
         );
     }
 

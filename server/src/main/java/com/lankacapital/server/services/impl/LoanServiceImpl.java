@@ -28,6 +28,7 @@ import java.math.RoundingMode;
 import java.util.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
@@ -169,6 +170,13 @@ public class LoanServiceImpl implements LoanService {
 
     @Override
     public PageResponse<LoanResponseDto> getAllLoans(String username, int page, int size, String search) {
+        return getAllLoans(username, page, size, search, null);
+    }
+
+    @Override
+    public PageResponse<LoanResponseDto> getAllLoans(
+            String username, int page, int size, String search, LoanStatus status
+    ) {
 
         Employee employee = employeeRepository.findByEmail(username);
         String role = employee.getRole().getRoleName();
@@ -183,7 +191,9 @@ public class LoanServiceImpl implements LoanService {
                 Sort.by(Sort.Direction.DESC, "createdAt")
         );
 
-        Page<Loan> loanPage = loanRepository.findLoansForRoleWithSearch(isReceptionist, search, pageable);
+        Page<Loan> loanPage = loanRepository.findLoansForRoleWithFilters(
+                isReceptionist, search, status, pageable
+        );
 
         Page<LoanResponseDto> dtoPage =
                 loanPage.map(LoanMapper::mapToLoanResponseDtoWithoutCustomerLoans);

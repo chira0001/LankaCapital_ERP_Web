@@ -19,6 +19,11 @@ const formatLKR = (amount) =>
     currency: "LKR",
   }).format(Number(amount) || 0);
 
+const EMPTY_FILTERS = {
+  search: "",
+  status: "",
+};
+
 const LoanApplication = () => {
   const toast = useToast();
   const { isSuperAdmin } = useAdminMenuAccess();
@@ -33,9 +38,8 @@ const LoanApplication = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
 
-  // backend search
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [debouncedFilters, setDebouncedFilters] = useState(filters);
 
   const [selectedApp, setSelectedApp] = useState(null);
   const canEditLoanStatus =
@@ -58,23 +62,21 @@ const LoanApplication = () => {
   const abortRef = useRef(null);
 
   const cacheKey = useMemo(() => {
-    return `${page}:${rowsPerPage}:${debouncedSearch || ""}`;
-  }, [page, rowsPerPage, debouncedSearch]);
+    return `${page}:${rowsPerPage}:${JSON.stringify(debouncedFilters)}`;
+  }, [page, rowsPerPage, debouncedFilters]);
 
   const clearLoanCache = useCallback(() => {
     cacheRef.current.clear();
   }, []);
 
-  // debounce search input
+  // Debounce filter changes, then restart from the first result page.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchTerm), 350);
+    const t = setTimeout(() => {
+      setDebouncedFilters(filters);
+      setPage(1);
+    }, 350);
     return () => clearTimeout(t);
-  }, [searchTerm]);
-
-  // when search changes, reset to page 1
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
+  }, [filters]);
 
   useEffect(() => {
     if (showLoan || isEdit) {
@@ -86,6 +88,9 @@ const LoanApplication = () => {
 
   const fetchApplications = useCallback(
     async ({ force = false } = {}) => {
+      if (abortRef.current) abortRef.current.abort();
+      abortRef.current = null;
+
       // ✅ Cache hit -> return immediately unless forced refresh
       if (!force && cacheRef.current.has(cacheKey)) {
         const cached = cacheRef.current.get(cacheKey) || {};
@@ -97,8 +102,6 @@ const LoanApplication = () => {
         return;
       }
 
-      // ✅ cancel previous request if user changes search/page quickly
-      if (abortRef.current) abortRef.current.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
@@ -109,7 +112,8 @@ const LoanApplication = () => {
           params: {
             page,
             size: rowsPerPage,
-            search: debouncedSearch || "",
+            search: debouncedFilters.search,
+            status: debouncedFilters.status,
           },
           signal: controller.signal,
         });
@@ -138,7 +142,7 @@ const LoanApplication = () => {
         if (abortRef.current === controller) setLoading(false);
       }
     },
-    [cacheKey, debouncedSearch, page, rowsPerPage]
+    [cacheKey, debouncedFilters, page, rowsPerPage]
   );
 
   useEffect(() => {
@@ -207,7 +211,7 @@ const LoanApplication = () => {
         <ToastContainer position="top-right" autoClose={3000} />
         <div className="min-w-0 flex-1">
           <div className="p-3 sm:p-4 lg:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-4 sm:mb-6">
+            <div className="mb-4 sm:mb-6">
               <div>
                 <h1 className="text-2xl font-bold text-black sm:text-3xl">
                   Loan Applications
@@ -216,16 +220,44 @@ const LoanApplication = () => {
                   Showing {startIndex}–{endIndex} of {totalElements}
                 </p>
               </div>
-
-              {/* Backend search */}
-              <div className="w-full sm:w-[320px]">
-                <Input
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by Loan ID / NIC / Name"
-                />
-              </div>
             </div>
+
+            <section className="mb-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+              <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(180px,1fr)_auto]">
+                <label className="space-y-0.5 text-xs font-medium text-gray-600">
+                  Search loans
+                  <Input
+                    className="text-xs"
+                    value={filters.search}
+                    onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                    placeholder="Search loan"
+                    aria-label="Search loan applications"
+                  />
+                </label>
+                <label className="space-y-0.5 text-xs font-medium text-gray-600">
+                  Status
+                  <select
+                    value={filters.status}
+                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                    aria-label="Filter by status"
+                    className="h-8 w-full rounded-md border border-gray-200 bg-white px-2.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-black/20"
+                  >
+                    <option value="">All statuses</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setFilters(EMPTY_FILTERS)}
+                  className="h-8 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
+                >
+                  Clear filters
+                </button>
+              </div>
+            </section>
 
             {/* ===================== MOBILE LIST (cards) ===================== */}
             {loading ? (
@@ -301,6 +333,11 @@ const LoanApplication = () => {
                     )}
                   </button>
                 ))}
+                {applicationData.length === 0 && (
+                  <p className="rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+                    No loan applications match these filters.
+                  </p>
+                )}
               </div>
             )}
 
@@ -431,6 +468,13 @@ const LoanApplication = () => {
                           </td>
                         </tr>
                       ))}
+                      {applicationData.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="px-4 py-10 text-center text-sm text-gray-500">
+                            No loan applications match these filters.
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
