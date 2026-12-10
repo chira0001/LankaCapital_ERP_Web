@@ -102,6 +102,7 @@ const FinancialReportsPage = () => {
 
   const [assetsList, setAssetsList] = useState([]);
   const [isAssetsListLoading, setIsAssetsListLoading] = useState(false);
+  const [assetsListError, setAssetsListError] = useState(null);
 
   const assetsCount = useMemo(
     () => (Array.isArray(assetsList) ? assetsList.length : 0),
@@ -141,10 +142,15 @@ const FinancialReportsPage = () => {
   const fetchAssets = useCallback(async () => {
     try {
       setIsAssetsListLoading(true);
+      setAssetsListError(null);
       const res = await axiosApi.get("/admin/assets");
+      if (!Array.isArray(res.data)) {
+        throw new Error("Unexpected asset list response");
+      }
       setAssetsList(res.data);
-    } catch (e) {
-      toast.error("Error loading asset. Try again...");
+    } catch {
+      setAssetsListError("Unable to load assets. Please refresh and try again.");
+      toast.error("Error loading assets. Try again...");
     } finally {
       setIsAssetsListLoading(false);
     }
@@ -376,7 +382,7 @@ const FinancialReportsPage = () => {
                             id="purchasedMonth"
                             type="date"
                             name="purchasedMonth"
-                            className="mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
+                            className="date-input mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                             onChange={(e) => {
                               setAssetsPayload((prev) => ({
                                 ...prev,
@@ -395,7 +401,7 @@ const FinancialReportsPage = () => {
                             id="depreciationMonth"
                             type="date"
                             name="depreciationMonth"
-                            className="mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
+                            className="date-input mt-1 w-full rounded-md border bg-white p-2 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                             onChange={(e) => {
                               setAssetsPayload((prev) => ({
                                 ...prev,
@@ -583,6 +589,13 @@ const FinancialReportsPage = () => {
                             <div className="h-8 w-full rounded bg-white/70 ring-1 ring-gray-100 animate-pulse" />
                             <div className="h-8 w-full rounded bg-white/70 ring-1 ring-gray-100 animate-pulse" />
                           </div>
+                        </div>
+                      ) : assetsListError ? (
+                        <div
+                          role="alert"
+                          className="h-full rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-700"
+                        >
+                          {assetsListError}
                         </div>
                       ) : (
                         <div className="h-full rounded-lg border border-dashed bg-gray-50 p-6 text-sm text-gray-600">

@@ -10,7 +10,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "customers")
+@Table(
+        name = "customers",
+        indexes = {
+            @Index(name = "idx_customer_nic", columnList = "nic"),
+            @Index(name = "idx_customer_email", columnList = "email")
+        }
+)
 @AllArgsConstructor
 @NoArgsConstructor
 @Data

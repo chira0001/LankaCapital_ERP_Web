@@ -24,7 +24,11 @@ import java.util.UUID;
 @Repository
 public interface DailyCollectionRepository extends JpaRepository<DailyCollection, UUID> {
 
-    List<DailyCollection> findByLoanFileNumberOrderByInstallmentNumberDesc(String fileNumber);
+    @EntityGraph(attributePaths = {"employee.role", "loan"})
+    Page<DailyCollection> findByLoanFileNumberOrderByInstallmentNumberDescPaidAtDescIdDesc(
+            String fileNumber,
+            Pageable pageable
+    );
     List<DailyCollection> findByPaidAtBetween(
             LocalDateTime start,
             LocalDateTime end
@@ -40,6 +44,22 @@ public interface DailyCollectionRepository extends JpaRepository<DailyCollection
             @Param("end") LocalDateTime end
     );
 
+    @Query("""
+        select dc.employee.id as officerId,
+               dc.employee.firstName as firstName,
+               dc.employee.lastName as lastName,
+               dc.employee.email as email
+        from DailyCollection dc
+        where dc.paidAt between :start and :end
+          and dc.employee is not null
+        group by dc.employee.id, dc.employee.firstName, dc.employee.lastName, dc.employee.email
+        order by dc.employee.firstName, dc.employee.lastName
+    """)
+    List<OfficerSummaryProjection> findOfficersWithCollectionsBetween(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
     @EntityGraph(attributePaths = {
             "employee.role",
             "loan",
@@ -48,9 +68,11 @@ public interface DailyCollectionRepository extends JpaRepository<DailyCollection
             "loan.updatedEmployee.role",
             "loan.approvedEmployee.role"
     })
-    List<DailyCollection> findDetailedByPaidAtBetween(
+    Page<DailyCollection> findDetailedByEmployee_IdAndPaidAtBetween(
+            Long employeeId,
             LocalDateTime start,
-            LocalDateTime end
+            LocalDateTime end,
+            Pageable pageable
     );
 
     Optional<DailyCollection> findFirstByLoan_FileNumberOrderByInstallmentNumberDesc(String fileNumber);
@@ -99,4 +121,14 @@ public interface DailyCollectionRepository extends JpaRepository<DailyCollection
     Integer findMaxInstallmentNumberByLoanId(@Param("loanId") Long loanId);
 
     boolean existsByLoanIdAndPaidAtBetween(Long loanId, LocalDateTime start, LocalDateTime end);
+
+    interface OfficerSummaryProjection {
+        Long getOfficerId();
+
+        String getFirstName();
+
+        String getLastName();
+
+        String getEmail();
+    }
 }

@@ -8,4 +8,5 @@ import java.util.List;
 public interface AdministrativeExpenseCategoryService {
     List<AdministrativeExpenseCategoryResponseDto> getAllCategories();
     Integer createNewCategory(String categoryName, String username);
+    void deleteCategory(Integer categoryId);
 }

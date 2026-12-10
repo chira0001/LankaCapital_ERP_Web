@@ -1,24 +1,33 @@
 package com.lankacapital.server.controllers;
 
 import com.lankacapital.server.dtos.*;
+import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionOfficerDto;
+import com.lankacapital.server.dtos.AdminDto.AdminDailyCollectionResponseDto;
 import com.lankacapital.server.dtos.AdminDto.DailyCollectionRequestDto;
 import com.lankacapital.server.dtos.AdminDto.ReportsDtos.*;
 import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.entities.Employee;
 
 import com.lankacapital.server.entities.SalaryMetaData;
+import com.lankacapital.server.enums.LoanStatus;
 import com.lankacapital.server.exceptions.ResourceNotFoundException;
 import com.lankacapital.server.mappers.LoanMapper;
 import com.lankacapital.server.services.*;
 import com.lankacapital.server.services.ReportsService.*;
+import com.lankacapital.server.services.impl.DatabaseBackupExportService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -51,6 +60,7 @@ public class AdminController {
     private final NoteSharesDataService noteSharesDataService;
     private final IncomeTaxDataService incomeTaxDataService;
     private final com.lankacapital.server.services.impl.AdminMenuPermissionService adminMenuPermissionService;
+    private final DatabaseBackupExportService databaseBackupExportService;
 
     @GetMapping("/menu-permissions")
     public ResponseEntity<AdminMenuAccessDto> getMenuPermissions(Authentication authentication) {
@@ -182,10 +192,11 @@ public class AdminController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) LoanStatus status,
             Authentication authentication
     ) {
         return ResponseEntity.ok(
-                loanService.getAllLoans(authentication.getName(), page, size, search)
+                loanService.getAllLoans(authentication.getName(), page, size, search, status)
         );
     }
 
@@ -194,8 +205,6 @@ public class AdminController {
             @RequestBody LoanCreateDto dto,
             Authentication authentication
     ) {
-//        loanService.addLoan(dto, authentication.getName());
-//        return new ResponseEntity<>("Loan Created", HttpStatus.CREATED);
         return new ResponseEntity<>(
                 LoanMapper.mapToLoanResponseDto(loanService.addLoan(dto, authentication.getName())),
                 HttpStatus.CREATED
@@ -368,10 +377,12 @@ public class AdminController {
     }
 
     @GetMapping(path = "/dailyCollections")
-    public ResponseEntity<?> getDailyCollection(
+    public ResponseEntity<List<AdminDailyCollectionOfficerDto>> getDailyCollection(
             Authentication authentication,
             @RequestParam String startDate,
-            @RequestParam String endDate)
+            @RequestParam String endDate,
+            @RequestParam(defaultValue = "10") int size
+    )
     {
         if(authentication == null || authentication.getName().isEmpty()){
             throw new ResourceNotFoundException("Token is invalid");
@@ -382,8 +393,30 @@ public class AdminController {
         dto.setEndDate(endDate);
 
         return new ResponseEntity<>(
-                dailyCollectionService.getDailyCollections(dto),
+                dailyCollectionService.getDailyCollections(dto, size),
                 HttpStatus.OK
+        );
+    }
+
+    @GetMapping(path = "/dailyCollections/officers/{officerId}")
+    public ResponseEntity<PageResponse<AdminDailyCollectionResponseDto>> getDailyCollectionsByOfficer(
+            Authentication authentication,
+            @PathVariable Long officerId,
+            @RequestParam String startDate,
+            @RequestParam String endDate,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+
+        DailyCollectionRequestDto dto = new DailyCollectionRequestDto();
+        dto.setStartDate(startDate);
+        dto.setEndDate(endDate);
+
+        return ResponseEntity.ok(
+                dailyCollectionService.getDailyCollectionsByOfficer(dto, officerId, page, size)
         );
     }
 
@@ -411,6 +444,18 @@ public class AdminController {
         }
         
         return new ResponseEntity<>(administrativeExpenseCategoryService.createNewCategory(newCategory, authentication.getName()), HttpStatus.OK);
+    }
+
+    @DeleteMapping(path = "/administrative-expense-categories/{categoryId}")
+    public ResponseEntity<Void> deleteAdministrativeExpenseCategory(
+            Authentication authentication,
+            @PathVariable Integer categoryId
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        administrativeExpenseCategoryService.deleteCategory(categoryId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping(path = "/loan-summary")
@@ -446,7 +491,7 @@ public class AdminController {
         if(authentication == null || authentication.getName().isEmpty()){
             throw new ResourceNotFoundException("Token is invalid");
         }
-        return new ResponseEntity<>(assetsRegistryService.getAllAssets(), HttpStatus.CREATED);
+        return ResponseEntity.ok(assetsRegistryService.getAllAssets());
     }
 
     @PostMapping(path = "/assets")
@@ -458,6 +503,30 @@ public class AdminController {
             throw new ResourceNotFoundException("Token is invalid");
         }
         return new ResponseEntity<>(assetsRegistryService.addAssetToRegistry(assetsDto), HttpStatus.CREATED);
+    }
+
+    @PutMapping(path = "/assets/{id}")
+    public ResponseEntity<?> updateAssetInRegistry(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestBody AssetsDto assetsDto
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        return ResponseEntity.ok(assetsRegistryService.updateAsset(id, assetsDto));
+    }
+
+    @DeleteMapping(path = "/assets/{id}")
+    public ResponseEntity<Void> deleteAssetFromRegistry(
+            Authentication authentication,
+            @PathVariable Long id
+    ) {
+        if (authentication == null || authentication.getName().isEmpty()) {
+            throw new ResourceNotFoundException("Token is invalid");
+        }
+        assetsRegistryService.deleteAsset(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping(path = "/trialBalance")
@@ -634,9 +703,20 @@ public class AdminController {
                 .body(report);
     }
 
+    @GetMapping("/database/export")
+    public ResponseEntity<byte[]> exportDatabase(Authentication authentication)
+            throws SQLException, IOException {
+        if (authentication == null || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
-
-
-
-
+        byte[] backup = databaseBackupExportService.exportDatabase();
+        String filename = "LankaCapital-Database-Backup-" + LocalDate.now() + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(backup);
+    }
 }

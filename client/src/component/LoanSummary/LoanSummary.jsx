@@ -372,28 +372,78 @@ const LoanSummary = () => {
 
                     <div className="overflow-x-auto">
                         {loading ? (
-                            <div className="p-6">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-10 w-10 rounded-full border-4 border-gray-200 border-t-black animate-spin" />
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-gray-900">
-                                            Loading Loan Summary Details
-                                        </p>
-                                        <p className="text-xs text-gray-500">
-                                            Please wait while we fetch the latest data...
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="mt-6 space-y-2">
-                                    {Array.from({ length: 8 }).map((_, i) => (
-                                        <div
-                                            key={i}
-                                            className="h-10 w-full rounded bg-gray-50 border border-gray-100 animate-pulse"
-                                        />
+                            <table
+                                className="w-full min-w-[760px] text-[10px] sm:text-xs"
+                                aria-label="Loading loan summary"
+                                aria-busy="true"
+                            >
+                                <thead className="border-b border-gray-200 bg-gray-50">
+                                    <tr className="text-left text-[8px] font-bold uppercase tracking-wider text-gray-500 sm:text-[10px]">
+                                        <th className="whitespace-nowrap px-2 py-2 sm:px-3 sm:py-3">Loan ID</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 lg:table-cell sm:px-3 sm:py-3">Loan Date</th>
+                                        <th className="whitespace-nowrap px-2 py-2 sm:px-3 sm:py-3">Applicant</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 sm:table-cell sm:px-3 sm:py-3">Installments</th>
+                                        <th className="whitespace-nowrap px-2 py-2 sm:px-3 sm:py-3">Amount</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 md:table-cell sm:px-3 sm:py-3">Total Paid Amount</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 lg:table-cell sm:px-3 sm:py-3">Per Installment</th>
+                                        <th className="whitespace-nowrap px-2 py-2 sm:px-3 sm:py-3">Type</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 md:table-cell sm:px-3 sm:py-3">Remaining Balance</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 md:table-cell sm:px-3 sm:py-3">Arrears</th>
+                                        <th className="hidden whitespace-nowrap px-2 py-2 lg:table-cell sm:px-3 sm:py-3">Approved By</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {Array.from({ length: 8 }).map((_, index) => (
+                                        <tr key={index} className="animate-pulse">
+                                            <td className="px-2 py-3 sm:px-3">
+                                                <div className="h-4 w-20 rounded bg-gray-100" />
+                                            </td>
+                                            <td className="hidden px-2 py-3 lg:table-cell sm:px-3">
+                                                <div className="space-y-1.5">
+                                                    <div className="h-3 w-20 rounded bg-gray-100" />
+                                                    <div className="h-3 w-16 rounded bg-gray-100" />
+                                                </div>
+                                            </td>
+                                            <td className="px-2 py-3 sm:px-3">
+                                                <div className="space-y-1.5">
+                                                    <div className="h-4 w-28 rounded bg-gray-100" />
+                                                    <div className="h-3 w-20 rounded bg-gray-100" />
+                                                </div>
+                                            </td>
+                                            <td className="hidden px-2 py-3 sm:table-cell">
+                                                <div className="space-y-1.5">
+                                                    <div className="h-4 w-8 rounded bg-gray-100" />
+                                                    <div className="h-3 w-16 rounded bg-gray-100" />
+                                                </div>
+                                            </td>
+                                            <td className="px-2 py-3 sm:px-3">
+                                                <div className="h-4 w-20 rounded bg-gray-100" />
+                                            </td>
+                                            <td className="hidden px-2 py-3 md:table-cell">
+                                                <div className="h-4 w-20 rounded bg-gray-100" />
+                                            </td>
+                                            <td className="hidden px-2 py-3 lg:table-cell">
+                                                <div className="h-4 w-20 rounded bg-gray-100" />
+                                            </td>
+                                            <td className="px-2 py-3 sm:px-3">
+                                                <div className="h-5 w-16 rounded-full bg-gray-100" />
+                                            </td>
+                                            <td className="hidden px-2 py-3 md:table-cell">
+                                                <div className="h-4 w-20 rounded bg-gray-100" />
+                                            </td>
+                                            <td className="hidden px-2 py-3 md:table-cell">
+                                                <div className="h-4 w-16 rounded bg-gray-100" />
+                                            </td>
+                                            <td className="hidden px-2 py-3 lg:table-cell sm:px-3">
+                                                <div className="space-y-1.5">
+                                                    <div className="h-4 w-24 rounded bg-gray-100" />
+                                                    <div className="h-3 w-16 rounded bg-gray-100" />
+                                                </div>
+                                            </td>
+                                        </tr>
                                     ))}
-                                </div>
-                            </div>
+                                </tbody>
+                            </table>
                         ) : (
                             <table className="w-full min-w-[760px] text-[10px] sm:text-xs">
                                 <thead className="border-b border-gray-200 bg-gray-50">
@@ -616,13 +666,38 @@ const LoanSummary = () => {
                     </div>
 
                     {loading ? (
-                        <div className="space-y-3" aria-label="Loading loan records">
-                            {Array.from({ length: 3 }).map((_, index) => (
-                                <div
-                                    key={index}
-                                    className="h-40 animate-pulse rounded-xl border border-gray-200 bg-white"
-                                />
-                            ))}
+                        <div className="flex items-center justify-center p-4" aria-label="Loading loan records" aria-busy="true">
+                            <div className="w-full rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-10 w-10 shrink-0 rounded-full border-4 border-gray-200 border-t-black animate-spin" />
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-gray-900">
+                                            Loading Loan Summary Details
+                                        </p>
+                                        <p className="text-xs text-gray-500">
+                                            Please wait while we fetch the latest data...
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="mt-5 space-y-3">
+                                    {Array.from({ length: 3 }).map((_, index) => (
+                                        <div key={index} className="rounded-xl border border-gray-100 p-3">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0 flex-1 space-y-2">
+                                                    <div className="h-4 w-2/3 rounded bg-gray-100 animate-pulse" />
+                                                    <div className="h-3 w-1/2 rounded bg-gray-100 animate-pulse" />
+                                                </div>
+                                                <div className="h-5 w-16 rounded-full bg-gray-100 animate-pulse" />
+                                            </div>
+                                            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
+                                                <div className="h-4 rounded bg-gray-100 animate-pulse" />
+                                                <div className="h-4 rounded bg-gray-100 animate-pulse" />
+                                            </div>
+                                            <div className="mt-3 h-3 w-3/4 rounded bg-gray-100 animate-pulse" />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
                     ) : applicationData.length > 0 ? (
                         <div className="space-y-2.5">

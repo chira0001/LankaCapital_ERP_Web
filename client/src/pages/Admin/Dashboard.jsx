@@ -1,227 +1,430 @@
-import React, { useState, useEffect } from "react";
-import axiosAPI from "@/api/axiosAPI";
-
+import { useEffect, useState } from "react";
 import {
-  DollarSign,
-  TrendingUp,
-  AlertCircle,
-  Briefcase,
+  AlertTriangle,
+  Banknote,
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
+  Wallet,
 } from "lucide-react";
-
 import {
-  LineChart,
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
   Line,
-  PieChart,
-  Pie,
-  Cell,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
 } from "recharts";
-import { Helmet } from "react-helmet";
-import { ToastContainer } from "react-toastify";
+import axiosAPI from "@/api/axiosAPI";
 
-// =========================
-// FORMAT CURRENCY
-// =========================
 const formatLKR = (amount) =>
   new Intl.NumberFormat("en-LK", {
     style: "currency",
     currency: "LKR",
-  }).format(amount || 0);
+    maximumFractionDigits: 2,
+  }).format(Number(amount ?? 0));
 
-// =========================
-// DUMMY LINE DATA (SUM = 1,050,000)
-// =========================
-const dummyMonthlyIncome = [
-  { month: "Jan", income: 15000 },
-  { month: "Feb", income: 16000 },
-  { month: "Mar", income: 17000 },
-  { month: "Apr", income: 18000 },
-  { month: "May", income: 20000 },
-  { month: "Jun", income: 19000 },
-];
+const formatDate = (date) =>
+  new Intl.DateTimeFormat("en-LK", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00`));
 
-// TOTAL INCOME = 1,050,000
+const formatCompactLKR = (amount) =>
+  new Intl.NumberFormat("en-LK", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Number(amount ?? 0));
 
-// =========================
-// PIE CHART DATA
-// =========================
-const dummyLoanDistribution = [
-  { name: "Active Loans", value: 15, color: "#1E3A8A" },   // dark blue
-  { name: "Pending Loans", value: 5, color: "#6B7280" },  // gray
-  { name: "Overdue Loans", value: 2, color: "#DC2626" },  // red
-];
-
-// =========================
-// METRICS (NET PROFIT FIXED > 210,595)
-// =========================
-const dummyMetrics = {
-  totalIncome: 105000,
-  totalExpense: 78000,
-  netProfit: 27000,
-  totalAssets: 420000,
-  totalLiabilities: 190000,
-  netWorth: 230000,
+const chartColors = {
+  income: "#3182f6",
+  expense: "#f5a623",
+  profit: "#20a879",
+  grid: "#e5edf8",
 };
 
-// =========================
-// CARD COMPONENT
-// =========================
-const Card = ({ icon, label, value }) => (
-  <div className="p-4 border rounded shadow-sm bg-white flex items-center gap-3">
-    <div className="p-2 bg-gray-100 rounded">{icon}</div>
-    <div>
-      <div className="text-sm text-gray-500">{label}</div>
-      <div className="text-lg font-bold">{value}</div>
-    </div>
-  </div>
-);
+function DashboardSkeleton() {
+  return (
+    <main className="min-h-screen px-4 pb-6 pt-2 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading executive overview">
+      <div className="mx-auto max-w-[1440px] animate-pulse">
+        <header className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="w-full">
+            <div className="mb-3 h-3 w-36 rounded bg-blue-100" />
+            <div className="h-8 w-64 max-w-full rounded bg-slate-200" />
+            <div className="mt-3 h-3 w-full max-w-2xl rounded bg-slate-100" />
+          </div>
+          <div className="min-w-[230px] rounded-lg border border-blue-100 bg-white px-5 py-4 shadow-sm">
+            <div className="h-3 w-24 rounded bg-slate-200" />
+            <div className="mt-2 h-3 w-36 rounded bg-slate-100" />
+            <div className="mt-2 h-3 w-32 rounded bg-slate-100" />
+          </div>
+        </header>
 
-// =========================
-// DASHBOARD
-// =========================
-const DashboardPage = () => {
-  const [metrics, setMetrics] = useState(null);
-  const [monthlyIncome, setMonthlyIncome] = useState([]);
-  const [loanDistribution, setLoanDistribution] = useState([]);
-  const [alerts, setAlerts] = useState([]);
-  const [loading, setLoading] = useState(true);
+        <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <div className="h-3 w-24 rounded bg-slate-100" />
+                  <div className="mt-3 h-6 w-32 rounded bg-slate-200" />
+                </div>
+                <div className="h-10 w-10 rounded-lg bg-blue-50" />
+              </div>
+              <div className="mt-4 h-3 w-40 max-w-full rounded bg-slate-100" />
+            </div>
+          ))}
+        </section>
 
-  const fetchDashboardData = async () => {
-    try {
-      setLoading(true);
+        <div className="grid gap-5 xl:grid-cols-2">
+          {[0, 1, 2].map((index) => (
+            <section
+              key={index}
+              className={`min-w-0 rounded-xl border border-blue-100 bg-white p-5 shadow-sm ${index === 2 ? "xl:col-span-2" : ""}`}
+            >
+              <div className="mb-4">
+                <div className="h-5 w-56 max-w-full rounded bg-slate-200" />
+                <div className="mt-2 h-3 w-full max-w-md rounded bg-slate-100" />
+              </div>
+              <div className="flex h-[280px] items-end justify-around gap-3 px-4 pb-8">
+                {Array.from({ length: 8 }).map((_, barIndex) => (
+                  <div
+                    key={barIndex}
+                    className="w-full max-w-10 rounded-t bg-blue-50"
+                    style={{ height: `${30 + ((barIndex * 17) % 55)}%` }}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
 
-      const res = await axiosAPI.get("/admin/financial-dashboard/summary");
-
-      const data = res.data;
-
-      setMetrics({
-        totalIncome: data.totalIncome ?? dummyMetrics.totalIncome,
-        totalExpense: data.totalExpense ?? dummyMetrics.totalExpense,
-        netProfit: data.netProfit ?? dummyMetrics.netProfit,
-        totalAssets: data.totalAssets ?? dummyMetrics.totalAssets,
-        totalLiabilities: data.totalLiabilities ?? dummyMetrics.totalLiabilities,
-        netWorth: data.netWorth ?? dummyMetrics.netWorth,
-      });
-
-      const isValid = (val) => val !== null && val !== undefined && val > 0;
-
-      setMetrics({
-        totalIncome: isValid(data.totalIncome)
-          ? data.totalIncome
-          : dummyMetrics.totalIncome,
-
-        totalExpense: isValid(data.totalExpense)
-          ? data.totalExpense
-          : dummyMetrics.totalExpense,
-
-        netProfit: isValid(data.netProfit)
-          ? data.netProfit
-          : dummyMetrics.netProfit,
-
-        totalAssets: isValid(data.totalAssets)
-          ? data.totalAssets
-          : dummyMetrics.totalAssets,
-
-        totalLiabilities: isValid(data.totalLiabilities)
-          ? data.totalLiabilities
-          : dummyMetrics.totalLiabilities,
-
-        netWorth: isValid(data.netWorth)
-          ? data.netWorth
-          : dummyMetrics.netWorth,
-      });
-
-      setMonthlyIncome(
-        data.monthlyIncome?.length ? data.monthlyIncome : dummyMonthlyIncome
-      );
-
-      setLoanDistribution(
-        data.loanDistribution?.length
-          ? data.loanDistribution
-          : dummyLoanDistribution
-      );
-
-      setAlerts(data.alerts ?? []);
-    } catch (error) {
-      // fallback to dummy
-      setMetrics(dummyMetrics);
-      setMonthlyIncome(dummyMonthlyIncome);
-      setLoanDistribution(dummyLoanDistribution);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  if (loading) return <div className="p-3 sm:p-4 lg:p-6">Loading dashboard...</div>;
-  if (!metrics) return <div className="p-3 sm:p-4 lg:p-6">No data found</div>;
+function CurrencyTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6">
-      <ToastContainer position="top-right" autoClose={3000} />
-      <h1 className="mb-4 text-xl font-bold sm:text-2xl">Executive Dashboard</h1>
-
-      {/* METRICS */}
-      <div className="mb-6 grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 sm:mb-8">
-        <Card icon={<DollarSign />} label="Total Income" value={formatLKR(metrics.totalIncome)} />
-        <Card icon={<DollarSign />} label="Total Expense" value={formatLKR(metrics.totalExpense)} />
-        <Card icon={<TrendingUp />} label="Net Profit" value={formatLKR(metrics.netProfit)} />
-        <Card icon={<Briefcase />} label="Net Worth" value={formatLKR(metrics.netWorth)} />
-      </div>
-
-      {/* CHARTS */}
-      <div className="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-2">
-
-        {/* LINE */}
-        <div className="rounded border border-gray-200 p-3 sm:p-4">
-          <h2 className="font-bold mb-4">Monthly Income</h2>
-
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={monthlyIncome}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Line type="monotone" dataKey="income" stroke="#1E3A8A" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* PIE */}
-        <div className="rounded border border-gray-200 p-3 sm:p-4">
-          <h2 className="mb-3 text-sm font-bold sm:text-base sm:mb-4">Loan Distribution</h2>
-
-          <ResponsiveContainer width="100%" height={250}>
-            <PieChart>
-              <Pie
-                data={loanDistribution}
-                dataKey="value"
-                nameKey="name"
-                outerRadius={100}
-                label
-              >
-                {loanDistribution.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-
+    <div className="rounded-lg border border-blue-100 bg-white px-3 py-2 shadow-lg">
+      <p className="mb-1.5 text-xs font-semibold text-slate-800">{label}</p>
+      <div className="space-y-1">
+        {payload.map((item) => (
+          <div
+            className="flex items-center justify-between gap-5 text-xs"
+            key={item.dataKey}
+          >
+            <span className="flex items-center gap-1.5 text-slate-600">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              {item.name}
+            </span>
+            <span className="font-semibold tabular-nums text-slate-900">
+              {formatLKR(item.value)}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
-};
+}
 
-export default DashboardPage;
+function MetricCard({ title, value, icon, tone, helper }) {
+  const tones = {
+    amber: "bg-amber-50 text-amber-700 ring-amber-100",
+    blue: "bg-blue-50 text-blue-700 ring-blue-100",
+    green: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+    violet: "bg-violet-50 text-violet-700 ring-violet-100",
+  };
+  const dots = {
+    amber: "bg-amber-500",
+    blue: "bg-blue-600",
+    green: "bg-emerald-600",
+    violet: "bg-violet-600",
+  };
+
+  return (
+    <div className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium text-slate-500">{title}</p>
+          <p className="mt-2 text-xl font-bold tracking-tight text-slate-900">
+            {formatLKR(value)}
+          </p>
+        </div>
+        <span className={`rounded-lg p-2.5 ring-1 ${tones[tone]}`}>
+          {icon}
+        </span>
+      </div>
+      <div className="mt-3 flex items-center gap-1.5 text-[11px] leading-4 text-slate-500">
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dots[tone]}`} />
+        {helper}
+      </div>
+    </div>
+  );
+}
+
+function ChartPanel({ title, subtitle, children, wide = false }) {
+  return (
+    <section
+      className="min-w-0 rounded-xl border border-blue-100 bg-white p-5 shadow-sm"
+      style={wide ? { gridColumn: "1 / -1" } : undefined}
+    >
+      <div className="mb-4">
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
+      </div>
+      <div className="w-full" style={{ height: 280 }}>{children}</div>
+    </section>
+  );
+}
+
+const axisTick = { fill: "#64748b", fontSize: 10 };
+const tooltipCursor = { fill: "#eff6ff", opacity: 0.8 };
+
+export default function Dashboard() {
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    axiosAPI
+      .get("/admin/financial-dashboard/summary")
+      .then(({ data }) => {
+        if (!data || !Array.isArray(data.monthlyData)) {
+          throw new Error("The dashboard response was incomplete.");
+        }
+        if (active) setDashboard(data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              requestError.message ||
+              "Unable to load financial dashboard data.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto mt-10 flex max-w-2xl items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800">
+        <AlertTriangle className="mt-0.5 shrink-0" size={20} />
+        <div>
+          <h1 className="font-semibold">Dashboard data could not be loaded</h1>
+          <p className="mt-1 text-sm">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const monthlyData = dashboard.monthlyData;
+  const periodLabel = `${formatDate(dashboard.fiscalPeriodStart)} – ${formatDate(dashboard.fiscalPeriodEnd)}`;
+  const totalIncome = Number(dashboard.totalIncome ?? 0);
+  const averageMonthlyIncome = monthlyData.length > 0
+    ? totalIncome / monthlyData.length
+    : 0;
+
+  return (
+    <main className="min-h-screen px-4 pb-6 pt-2 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px]">
+        <header className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">
+              <ChartNoAxesCombined size={15} />
+              Executive overview
+            </div>
+            <h1 className="text-2xl mt-1.5 font-bold tracking-tight text-slate-950 md:text-[28px]">
+              Financial dashboard
+            </h1>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Income reflects approved-loan document charges and interest; expenses include approved administrative expenses.
+            </p>
+          </div>
+          <div className="min-w-[230px] rounded-lg border border-blue-100 bg-white px-5 py-4 text-xs shadow-sm">
+            <p className="font-semibold text-slate-800">Financial year</p>
+            <p className="mt-0.5 text-slate-600">{periodLabel}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Figures through {formatDate(dashboard.asOfDate)}
+            </p>
+          </div>
+        </header>
+
+        <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            title="Total income"
+            value={dashboard.totalIncome}
+            icon={<Banknote size={18} strokeWidth={2} />}
+            tone="blue"
+            helper="Document charges + loan interest"
+          />
+          <MetricCard
+            title="Total expenses"
+            value={dashboard.totalExpense}
+            icon={<Wallet size={18} strokeWidth={2} />}
+            tone="amber"
+            helper="Approved expenses this financial year"
+          />
+          <MetricCard
+            title="Net profit"
+            value={dashboard.netProfit}
+            icon={<ChartNoAxesCombined size={18} strokeWidth={2} />}
+            tone="green"
+            helper="Income less approved expenses"
+          />
+          <MetricCard
+            title="Net worth"
+            value={dashboard.netWorth}
+            icon={<BriefcaseBusiness size={18} strokeWidth={2} />}
+            tone="violet"
+            helper="Total Assets - Total Liabilities"
+          />
+        </section>
+
+        <div className="grid gap-5 xl:grid-cols-2">
+          <ChartPanel
+            title="Monthly financial performance"
+            subtitle="Compare LKR income, approved expenses, and net profit month by month"
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke={chartColors.grid} strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="month" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis
+                  tick={axisTick}
+                  tickLine={false}
+                  axisLine={false}
+                  width={72}
+                  tickFormatter={formatCompactLKR}
+                />
+                <Tooltip content={<CurrencyTooltip />} cursor={tooltipCursor} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                <Bar dataKey="income" name="Income" fill={chartColors.income} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="expense" name="Expenses" fill={chartColors.expense} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="netProfit" name="Net profit" fill={chartColors.profit} radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartPanel>
+
+          <ChartPanel
+            title="Cumulative financial-year trend"
+            subtitle="See how income, expenses, and retained profit build through the financial year"
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={monthlyData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke={chartColors.grid} strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="month" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis
+                  tick={axisTick}
+                  tickLine={false}
+                  axisLine={false}
+                  width={72}
+                  tickFormatter={formatCompactLKR}
+                />
+                <Tooltip content={<CurrencyTooltip />} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                <Line
+                  type="monotone"
+                  dataKey="cumulativeIncome"
+                  name="Income"
+                  stroke={chartColors.income}
+                  strokeWidth={2.5}
+                  dot={{ r: 2.5, fill: chartColors.income }}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="cumulativeExpense"
+                  name="Expenses"
+                  stroke={chartColors.expense}
+                  strokeWidth={2.5}
+                  dot={{ r: 2.5, fill: chartColors.expense }}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="cumulativeNetProfit"
+                  name="Net profit"
+                  stroke={chartColors.profit}
+                  strokeWidth={2.5}
+                  dot={{ r: 2.5, fill: chartColors.profit }}
+                  activeDot={{ r: 5 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartPanel>
+
+          <ChartPanel
+            title="Monthly income through today"
+            subtitle="Approved-loan document charges plus interest by approval month; current month is partial"
+            wide
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={monthlyData} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
+                <defs>
+                  <linearGradient id="monthlyIncomeFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={chartColors.income} stopOpacity={0.22} />
+                    <stop offset="95%" stopColor={chartColors.income} stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke={chartColors.grid} strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="month" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis
+                  tick={axisTick}
+                  tickLine={false}
+                  axisLine={false}
+                  width={72}
+                  tickFormatter={formatCompactLKR}
+                />
+                <ReferenceLine
+                  y={averageMonthlyIncome}
+                  stroke="#91a6c1"
+                  strokeDasharray="5 5"
+                  label={{
+                    value: "Average per displayed month",
+                    position: "insideTopRight",
+                    fill: "#64748b",
+                    fontSize: 10,
+                  }}
+                />
+                <Tooltip content={<CurrencyTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="income"
+                  name="Monthly income"
+                  stroke={chartColors.income}
+                  strokeWidth={2.5}
+                  fill="url(#monthlyIncomeFill)"
+                  activeDot={{ r: 5 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </ChartPanel>
+        </div>
+      </div>
+    </main>
+  );
+}

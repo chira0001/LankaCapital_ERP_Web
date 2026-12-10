@@ -4,9 +4,11 @@ import com.lankacapital.server.dtos.*;
 import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.dtos.ReceptionistDto.RecepLoanUpdateDto;
 import com.lankacapital.server.entities.Loan;
+import com.lankacapital.server.enums.LoanStatus;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
@@ -21,6 +23,9 @@ public interface LoanService {
 
 //    List<LoanResponseDto> getAllLoans(String username);
     PageResponse<LoanResponseDto> getAllLoans(String username, int page, int size, String search);
+    PageResponse<LoanResponseDto> getAllLoans(
+            String username, int page, int size, String search, LoanStatus status
+    );
 
 
     LoanResponseDto getLoan(String fileNumber);

@@ -7,6 +7,8 @@ const ReceptionistView = () => {
     const rowsPerPage = 5;
 
     const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [selectedLoanFileNumber, setSelectedLoanFileNumber] = useState(null);
 
 
     const [searchCustomer, setSearchCustomer] = useState('');
@@ -285,14 +287,25 @@ const ReceptionistView = () => {
         });
     };
 
-    const viewLoanDetails = async (fileNumber) => {
+    const viewLoanDetails = async (fileNumber, page = 1, openModal = true) => {
         if (loadingLoanFileNumber) return;
 
         try {
             setLoadingLoanFileNumber(fileNumber);
-            const response = await axiosAPI.get(`/recep/loan/collection/${fileNumber}`);
-            setLoanDetails(response.data);
-            setShowLoanModal(true);
+            const response = await axiosAPI.get(`/recep/loan/collection/${fileNumber}`, {
+                params: { page, size: rowsPerPage },
+            });
+            if (!Array.isArray(response.data.content)) {
+                throw new Error('Invalid paginated loan collections response');
+            }
+
+            setLoanDetails(response.data.content);
+            setCurrentPage(Number(response.data.page) || page);
+            setTotalPages(Math.max(Number(response.data.totalPages) || 1, 1));
+            setSelectedLoanFileNumber(fileNumber);
+            if (openModal) {
+                setShowLoanModal(true);
+            }
         } catch (error) {
             if (error.response?.status === 404) {
                 toast.error(error.response.data.message);
@@ -304,11 +317,11 @@ const ReceptionistView = () => {
         }
     };
 
-    const indexOfLastRow = currentPage * rowsPerPage;
-    const indexOfFirstRow = indexOfLastRow - rowsPerPage;
-    const currentRows = loanDetails.slice(indexOfFirstRow, indexOfLastRow);
-
-    const totalPages = Math.ceil(loanDetails.length / rowsPerPage);
+    const firstVisiblePage = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+    const visiblePages = Array.from(
+        { length: Math.min(totalPages, 5) },
+        (_, index) => firstVisiblePage + index
+    );
 
     return (
         <div className="p-3 sm:p-4">
@@ -739,7 +752,7 @@ const ReceptionistView = () => {
                                 <h2 className="text-xl font-bold mb-4">Loan Payment Details</h2>
 
                                 <div className="max-h-150 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                                    {currentRows.map((value) => (
+                                    {loanDetails.map((value) => (
                                         <div
                                             key={value.id}
                                             className="group bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-2xl p-5 hover:shadow-lg hover:border-gray-300 transition-all duration-300 hover:-translate-y-0.5"
@@ -832,8 +845,10 @@ const ReceptionistView = () => {
                                         <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-sm">
 
                                             <button
-                                                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                                                disabled={currentPage === 1}
+                                                onClick={() =>
+                                                    viewLoanDetails(selectedLoanFileNumber, currentPage - 1, false)
+                                                }
+                                                disabled={currentPage === 1 || loadingLoanFileNumber !== null}
                                                 className={`px-4 py-2 text-sm font-medium rounded-lg transition 
                 ${currentPage === 1
                                                         ? "bg-gray-100 text-gray-400 cursor-not-allowed"
@@ -844,26 +859,28 @@ const ReceptionistView = () => {
                                             </button>
 
                                             <div className="flex items-center gap-2">
-                                                {Array.from({ length: totalPages }, (_, index) => (
+                                                {visiblePages.map((pageNumber) => (
                                                     <button
-                                                        key={index}
-                                                        onClick={() => setCurrentPage(index + 1)}
+                                                        key={pageNumber}
+                                                        onClick={() =>
+                                                            viewLoanDetails(selectedLoanFileNumber, pageNumber, false)
+                                                        }
                                                         className={`flex items-center justify-center w-9 h-9 text-sm rounded-lg transition
-                                                            ${currentPage === index + 1
+                                                            ${currentPage === pageNumber
                                                                 ? "bg-gray-800 text-white"
                                                                 : "bg-gray-50 hover:bg-gray-100 text-gray-700"
                                                             }`}
                                                     >
-                                                        {index + 1}
+                                                        {pageNumber}
                                                     </button>
                                                 ))}
                                             </div>
 
                                             <button
                                                 onClick={() =>
-                                                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                                                    viewLoanDetails(selectedLoanFileNumber, currentPage + 1, false)
                                                 }
-                                                disabled={currentPage === totalPages}
+                                                disabled={currentPage === totalPages || loadingLoanFileNumber !== null}
                                                 className={`px-4 py-2 text-sm font-medium rounded-lg transition 
                 ${currentPage === totalPages
                                                         ? "bg-gray-100 text-gray-400 cursor-not-allowed"

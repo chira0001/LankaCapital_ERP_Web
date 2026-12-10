@@ -1,6 +1,7 @@
 package com.lankacapital.server.controllers;
 
 import com.lankacapital.server.dtos.*;
+import com.lankacapital.server.dtos.Common.PageResponse;
 import com.lankacapital.server.dtos.ReceptionistDto.RecepLoanUpdateDto;
 import com.lankacapital.server.exceptions.ResourceNotFoundException;
 import com.lankacapital.server.mappers.LoanMapper;
@@ -140,13 +141,16 @@ public class ReceptionistController {
     }
 
     @GetMapping("/loan/collection/{fileNumber}")
-    public ResponseEntity<List<DailyCollectionResponseDto>> getCollectionForLoan(
-            @PathVariable @NotBlank(message = "File number is required") String fileNumber) {
+    public ResponseEntity<PageResponse<DailyCollectionResponseDto>> getCollectionForLoan(
+            @PathVariable @NotBlank(message = "File number is required") String fileNumber,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
 
-        List<DailyCollectionResponseDto> collections =
-                dailyCollectionService.getLoanCollectionDetailsByFileNumber(fileNumber);
+        return ResponseEntity.ok(
+                dailyCollectionService.getLoanCollectionDetailsByFileNumber(fileNumber, page, size)
+        );
 
-        return ResponseEntity.ok(collections);
     }
 
     @PostMapping("/administrative-expenses")

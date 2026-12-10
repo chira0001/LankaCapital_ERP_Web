@@ -10,5 +10,7 @@ public interface AssetsRegistryService {
 
     AssetsRegistry addAssetToRegistry(AssetsDto assetsDto);
     List<AssetsDto> getAllAssets();
+    AssetsDto updateAsset(Long id, AssetsDto assetsDto);
+    void deleteAsset(Long id);
 
 }

@@ -24,9 +24,15 @@ public class AssetRegistryMapper {
 
         dto.setId(assetsRegistry.getId());
         dto.setAssetName(assetsRegistry.getAssetName());
-        dto.setPurchasedMonth(assetsRegistry.getPurchasedDate().toString());
-        dto.setDepreciationMonth(assetsRegistry.getDepreciatedDate().toString());
-        dto.setRate(assetsRegistry.getRate().toString());
+        dto.setPurchasedMonth(assetsRegistry.getPurchasedDate() == null
+                ? null
+                : assetsRegistry.getPurchasedDate().toString());
+        dto.setDepreciationMonth(assetsRegistry.getDepreciatedDate() == null
+                ? null
+                : assetsRegistry.getDepreciatedDate().toString());
+        dto.setRate(assetsRegistry.getRate() == null
+                ? null
+                : assetsRegistry.getRate().toString());
         dto.setAmount(assetsRegistry.getAmount());
 
         return dto;

@@ -15,7 +15,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "loans")
+@Table(name = "loans",
+    indexes = {
+        @Index(
+            name = "idx_loans_file_number", columnList = "fileNumber")
+            }
+)
 @AllArgsConstructor
 @NoArgsConstructor
 @Data

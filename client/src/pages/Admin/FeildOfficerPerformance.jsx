@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import axiosAPI from '@/api/axiosAPI';
 import { UserCheck } from 'lucide-react';
@@ -14,7 +14,7 @@ const RECORDS_PER_PAGE = 10;
 
 const FieldOfficerPerformancePage = () => {
   const [performanceData, setPerformanceData] = useState([]);
-  const [officerPages, setOfficerPages] = useState({});
+  const [loadingOfficerPages, setLoadingOfficerPages] = useState({});
   const [todayCollection, setTodayCollection] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -45,49 +45,68 @@ const FieldOfficerPerformancePage = () => {
     fetchTodayCollection();
   }, []);
 
-  const fetchDailyCollectionDetails = async () => {
+  async function fetchDailyCollectionDetails() {
     setLoading(true);
     try {
       const response = await axiosAPI.get('/admin/dailyCollections', {
         params: {
           startDate: dateParam.startDate,
           endDate: dateParam.endDate,
+          size: RECORDS_PER_PAGE,
         },
       });
 
-      setPerformanceData(Array.isArray(response.data) ? response.data : []);
-      setOfficerPages({});
+      if (!Array.isArray(response.data)) {
+        throw new Error('Invalid grouped daily collections response');
+      }
+
+      setPerformanceData(response.data);
+      setLoadingOfficerPages({});
     } catch (error) {
       console.error('Failed to fetch performance data:', error);
       setPerformanceData([]);
-      setOfficerPages({});
+      toast.error('Failed to fetch performance data');
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const groupedByOfficer = useMemo(() => {
-    return performanceData.reduce((acc, item) => {
-      const officerId = item?.enteredBy?.id || 'Unknown';
+  async function fetchOfficerPage(officerId, page) {
+    setLoadingOfficerPages((current) => ({ ...current, [officerId]: true }));
+    try {
+      const response = await axiosAPI.get(`/admin/dailyCollections/officers/${officerId}`, {
+        params: {
+          startDate: dateParam.startDate,
+          endDate: dateParam.endDate,
+          page,
+          size: RECORDS_PER_PAGE,
+        },
+      });
 
-      if (!acc[officerId]) {
-        acc[officerId] = {
-          officerInfo: item?.enteredBy,
-          records: [],
-        };
+      if (!Array.isArray(response.data.content)) {
+        throw new Error('Invalid paginated officer collections response');
       }
 
-      acc[officerId].records.push(item);
-
-      return acc;
-    }, {});
-  }, [performanceData]);
+      setPerformanceData((current) =>
+        current.map((officer) =>
+          officer.officerId === officerId
+            ? { ...officer, collections: response.data }
+            : officer
+        )
+      );
+    } catch (error) {
+      console.error('Failed to fetch officer collections:', error);
+      toast.error('Failed to fetch officer collections');
+    } finally {
+      setLoadingOfficerPages((current) => ({ ...current, [officerId]: false }));
+    }
+  }
 
   // ===================== LOADING SKELETON =====================
   const OfficerCardSkeleton = () => (
     <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
       {/* Officer header skeleton */}
-      <div className="p-6 border-b bg-gray-50 flex items-center gap-3 animate-pulse">
+      <div className="flex items-center gap-3 border-b bg-gray-50 p-4 animate-pulse">
         <div className="h-5 w-5 rounded bg-gray-200" />
         <div className="space-y-2">
           <div className="h-4 w-40 rounded bg-gray-200" />
@@ -114,33 +133,33 @@ const FieldOfficerPerformancePage = () => {
   return (
     <>
       <ToastContainer position="top-right" autoClose={3000} />
-      <div className="min-h-screen bg-gray-50 p-3">
-        <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6 lg:space-y-8">
+      <div className="min-h-screen bg-gray-50 p-2 text-xs sm:p-3">
+        <div className="mx-auto max-w-7xl space-y-3 sm:space-y-4 lg:space-y-5">
 
           {/* Header */}
           <div>
-            <h1 className="mb-2 text-2xl font-bold text-black sm:text-3xl">
+            <h1 className="mb-1 text-xl font-bold text-black sm:text-2xl">
               Field Officer Collections
             </h1>
-            <p className="text-gray-600">
+            <p className="text-xs text-gray-600">
               View collection records grouped by Field Officer
             </p>
           </div>
 
           {/* Today's Total Collection */}
-          <div className="rounded-xl border border-blue-100 bg-blue-50 p-5 shadow-sm sm:p-6">
-            <p className="text-sm font-medium text-blue-800">
+          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 shadow-sm sm:p-5">
+            <p className="text-xs font-medium text-blue-800">
               Today&apos;s Total Collection
             </p>
-            <p className="mt-2 text-2xl font-bold text-blue-700 sm:text-3xl">
+            <p className="mt-1 text-xl font-bold text-blue-700 sm:text-2xl">
               {todayCollection === null ? 'Loading...' : formatLKR(todayCollection)}
             </p>
           </div>
 
           {/* Date Filter */}
-          <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow sm:flex-row sm:items-end sm:gap-4 sm:p-4 lg:gap-6 lg:p-6">
+          <div className="w-1/2 flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow sm:flex-row sm:items-end sm:gap-3 sm:p-3 lg:gap-4">
             <div className="flex-1">
-              <label className="mb-2 block text-sm font-medium">Start Date</label>
+              <label className="mb-1 block text-xs font-medium">Start Date</label>
               <input
                 type="date"
                 name="startDate"
@@ -151,12 +170,12 @@ const FieldOfficerPerformancePage = () => {
                     [e.target.name]: e.target.value,
                   }))
                 }
-                className="date-input border rounded px-3 py-2 mt-1"
+                className="date-input mt-1 rounded border px-2 py-1.5 text-xs"
               />
             </div>
 
             <div className="flex-1">
-              <label className="mb-2 block text-sm font-medium">End Date</label>
+              <label className="mb-1 block text-xs font-medium">End Date</label>
               <input
                 type="date"
                 name="endDate"
@@ -167,7 +186,7 @@ const FieldOfficerPerformancePage = () => {
                     [e.target.name]: e.target.value,
                   }))
                 }
-                className="date-input border rounded px-3 py-2 mt-1"
+                className="date-input mt-1 rounded border px-2 py-1.5 text-xs"
               />
             </div>
 
@@ -175,7 +194,7 @@ const FieldOfficerPerformancePage = () => {
               onClick={fetchDailyCollectionDetails}
               disabled={loading}
               aria-busy={loading}
-              className="w-full rounded bg-black px-5 py-2 text-white sm:w-auto disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded bg-black px-4 py-1.5 text-xs text-white sm:w-auto disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Searching..." : "Search"}
             </button>
@@ -183,11 +202,11 @@ const FieldOfficerPerformancePage = () => {
 
           {/* Loading — skeleton cards (header + date filter stay visible) */}
           {loading ? (
-            <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-3 sm:space-y-4">
               <div className="flex items-center gap-3 px-1">
                 <div className="h-10 w-10 rounded-full border-4 border-gray-200 border-t-black animate-spin" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-gray-900">
+                  <p className="text-xs font-semibold text-gray-900">
                     Loading collections
                   </p>
                   <p className="text-xs text-gray-500">
@@ -199,32 +218,49 @@ const FieldOfficerPerformancePage = () => {
               <OfficerCardSkeleton />
               <OfficerCardSkeleton />
             </div>
-          ) : Object.keys(groupedByOfficer).length === 0 ? (
+          ) : performanceData.length === 0 ? (
             <div className="text-center py-20 text-gray-500">
               No collection data available
             </div>
           ) : (
-            Object.entries(groupedByOfficer).map(([officerId, data]) => {
-              const totalPages = Math.ceil(data.records.length / RECORDS_PER_PAGE);
-              const currentPage = Math.min(officerPages[officerId] || 1, totalPages);
-              const startIndex = (currentPage - 1) * RECORDS_PER_PAGE;
-              const pageRecords = data.records.slice(startIndex, startIndex + RECORDS_PER_PAGE);
+            <div className="space-y-3">
+              {performanceData.map((data) => {
+                const officerId = data.officerId;
+                const collectionsPage = data.collections;
+                const officerPage = collectionsPage.page;
+                const officerTotalPages = collectionsPage.totalPages;
+                const officerTotalElements = collectionsPage.totalElements;
+                const startRecord = officerTotalElements === 0
+                  ? 0
+                  : (officerPage - 1) * collectionsPage.size + 1;
+                const endRecord = Math.min(
+                  officerPage * collectionsPage.size,
+                  officerTotalElements
+                );
+                const firstVisiblePage = Math.max(
+                  1,
+                  Math.min(officerPage - 2, officerTotalPages - 4)
+                );
+                const visiblePages = Array.from(
+                  { length: Math.min(officerTotalPages, 5) },
+                  (_, index) => firstVisiblePage + index
+                );
 
-              return (
+                return (
                 <div
                   key={officerId}
-                  className="bg-white rounded-xl shadow border overflow-hidden"
+                  className="overflow-hidden rounded-xl border bg-white shadow"
                 >
                 {/* Officer Header */}
-                <div className="p-6 border-b bg-gray-50 flex items-center gap-3">
-                  <UserCheck className="w-5 h-5 text-gray-600" />
+                <div className="flex items-center gap-2 border-b bg-gray-50 p-4">
+                  <UserCheck className="h-4 w-4 text-gray-600" />
                   <div>
-                    <h3 className="font-bold text-lg">
-                      {data.officerInfo?.firstName} {data.officerInfo?.lastName}
+                    <h3 className="text-base font-bold">
+                      {data.firstName} {data.lastName}
                     </h3>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-xs text-gray-500">
                       Officer ID: {officerId} | Email:{' '}
-                      {data.officerInfo?.email}
+                      {data.email}
                     </p>
                   </div>
                 </div>
@@ -234,49 +270,49 @@ const FieldOfficerPerformancePage = () => {
                   <table className="w-full">
                     <thead className="bg-gray-100 border-b">
                       <tr>
-                        <th className="px-6 py-3 text-left text-sm font-bold">
+                        <th className="px-4 py-2 text-left text-xs font-bold">
                           File Number
                         </th>
-                        <th className="px-6 py-3 text-left text-sm font-bold">
+                        <th className="px-4 py-2 text-left text-xs font-bold">
                           Installment No
                         </th>
-                        <th className="px-6 py-3 text-left text-sm font-bold">
+                        <th className="px-4 py-2 text-left text-xs font-bold">
                           Due Amount
                         </th>
-                        <th className="px-6 py-3 text-left text-sm font-bold">
+                        <th className="px-4 py-2 text-left text-xs font-bold">
                           Paid Amount
                         </th>
-                        <th className="px-6 py-3 text-left text-sm font-bold">
+                        <th className="px-4 py-2 text-left text-xs font-bold">
                           Paid At
                         </th>
-                        <th className="px-6 py-3 text-left text-sm font-bold">
+                        <th className="px-4 py-2 text-left text-xs font-bold">
                           Customer
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {pageRecords.map((record, index) => (
-                        <tr key={index} className="hover:bg-gray-50">
-                          <td className="px-6 py-3">
+                      {collectionsPage.content.map((record) => (
+                        <tr key={record.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-2 text-xs">
                             {record.loan?.fileNumber}
                           </td>
-                          <td className="px-6 py-3">
+                          <td className="px-4 py-2 text-xs">
                             {record.installmentNumber}
                           </td>
-                          <td className={`px-6 py-3 ${record.dueAmount < 0 ? "text-red-400" : "text-gray-500"}`}>
+                          <td className={`px-4 py-2 text-xs ${record.dueAmount < 0 ? "text-red-400" : "text-gray-500"}`}>
                             {Number(record.dueAmount) === 0
                               ? "No outstanding due"
                               : formatLKR(record.dueAmount)}
                           </td>
-                          <td className="px-6 py-3 text-green-600 font-semibold">
+                          <td className="px-4 py-2 text-xs font-semibold text-green-600">
                             {Number(record.paidAmount) === 0
                               ? "No payment"
                               : formatLKR(record.paidAmount)}
                           </td>
-                          <td className="px-6 py-3">
+                          <td className="px-4 py-2 text-xs">
                             {new Date(record.paidAt).toLocaleString()}
                           </td>
-                          <td className="px-6 py-3">
+                          <td className="px-4 py-2 text-xs">
                             {record.loan?.customer?.name}
                           </td>
                         </tr>
@@ -284,43 +320,48 @@ const FieldOfficerPerformancePage = () => {
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between border-t px-6 py-3 text-sm text-gray-600">
+                <div className="flex items-center justify-between border-t px-4 py-2 text-xs text-gray-600">
                   <span>
-                    Showing {startIndex + 1}–{Math.min(startIndex + RECORDS_PER_PAGE, data.records.length)} of {data.records.length}
+                    Showing {startRecord}–{endRecord} of {officerTotalElements} collections
                   </span>
-                  {totalPages > 1 && (
-                    <div className="flex gap-2">
+                  {officerTotalPages > 1 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => fetchOfficerPage(officerId, officerPage - 1)}
+                      disabled={officerPage === 1 || loadingOfficerPages[officerId]}
+                      className="rounded border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Previous
+                    </button>
+                    {visiblePages.map((pageNumber) => (
                       <button
+                        key={pageNumber}
                         type="button"
-                        onClick={() => setOfficerPages((pages) => ({
-                          ...pages,
-                          [officerId]: currentPage - 1,
-                        }))}
-                        disabled={currentPage === 1}
-                        className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={() => fetchOfficerPage(officerId, pageNumber)}
+                        disabled={loadingOfficerPages[officerId]}
+                        className={`rounded border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
+                          officerPage === pageNumber ? 'bg-gray-800 text-white' : ''
+                        }`}
                       >
-                        Previous
+                        {pageNumber}
                       </button>
-                      <span className="px-2 py-1">
-                        Page {currentPage} of {totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setOfficerPages((pages) => ({
-                          ...pages,
-                          [officerId]: currentPage + 1,
-                        }))}
-                        disabled={currentPage === totalPages}
-                        className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        Next
-                      </button>
-                    </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => fetchOfficerPage(officerId, officerPage + 1)}
+                      disabled={officerPage === officerTotalPages || loadingOfficerPages[officerId]}
+                      className="rounded border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
                   )}
                 </div>
               </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
       </div>
