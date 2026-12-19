@@ -5,7 +5,6 @@ import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +34,8 @@ public class DatabaseBackupExportService {
     private static final int MAX_ROWS_PER_SHEET = 1_048_576;
     private static final int MAX_CELL_TEXT_LENGTH = 32_767;
     private static final int MAX_SHEET_NAME_LENGTH = 31;
+    private static final int MIN_COLUMN_WIDTH_CHARS = 12;
+    private static final int MAX_COLUMN_WIDTH_CHARS = 60;
 
     private final DataSource dataSource;
 
@@ -103,7 +104,6 @@ public class DatabaseBackupExportService {
             int rowIndex = 1;
             while (result.next()) {
                 if (rowIndex >= MAX_ROWS_PER_SHEET) {
-                    autoSizeColumns(sheet, columns.getColumnCount());
                     sheetPart++;
                     sheet = createTableSheet(workbook, tableName, sheetPart, usedSheetNames, columnNames);
                     rowIndex = 1;
@@ -118,9 +118,9 @@ public class DatabaseBackupExportService {
                                 + " exceeds Excel's maximum cell text length");
                     }
                     row.createCell(column - 1).setCellValue(text);
+                    expandColumnWidth(sheet, column - 1, text);
                 }
             }
-            autoSizeColumns(sheet, columns.getColumnCount());
         }
     }
 
@@ -135,7 +135,6 @@ public class DatabaseBackupExportService {
         String baseName = sanitizeSheetName(tableName, suffix);
         String sheetName = uniqueSheetName(baseName, usedSheetNames);
         Sheet sheet = workbook.createSheet(sheetName);
-        ((SXSSFSheet) sheet).trackAllColumnsForAutoSizing();
         sheet.createFreezePane(0, 1);
         Row header = sheet.createRow(0);
         CellStyle headerStyle = workbook.createCellStyle();
@@ -146,13 +145,22 @@ public class DatabaseBackupExportService {
             Cell cell = header.createCell(i);
             cell.setCellValue(columnNames.get(i));
             cell.setCellStyle(headerStyle);
+            expandColumnWidth(sheet, i, columnNames.get(i));
         }
         return sheet;
     }
 
-    private void autoSizeColumns(Sheet sheet, int columnCount) {
-        for (int column = 0; column < columnCount; column++) {
-            sheet.autoSizeColumn(column);
+    /**
+     * POI's autoSizeColumn() requires AWT font configuration. Railway's Linux
+     * runtime does not include fontconfig, so calculate a bounded width from
+     * character count instead. This also works with streaming SXSSF sheets.
+     */
+    private void expandColumnWidth(Sheet sheet, int columnIndex, String text) {
+        int widthInChars = Math.max(MIN_COLUMN_WIDTH_CHARS,
+                Math.min(MAX_COLUMN_WIDTH_CHARS, text.length() + 2));
+        int widthInUnits = widthInChars * 256;
+        if (widthInUnits > sheet.getColumnWidth(columnIndex)) {
+            sheet.setColumnWidth(columnIndex, widthInUnits);
         }
     }
 
