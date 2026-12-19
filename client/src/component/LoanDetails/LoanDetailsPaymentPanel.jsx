@@ -74,7 +74,7 @@ const LoanDetailsPaymentPanel = ({ loan, customer = loan?.customer, onEdit }) =>
   }, [loan?.id, page, requestKey]);
 
   return (
-    <div className="grid items-start gap-6 p-4 sm:p-6 xl:grid-cols-2">
+    <div className="relative grid gap-6 p-4 sm:p-6 xl:grid-cols-2">
       <div className="space-y-6">
         <section>
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -151,7 +151,7 @@ const LoanDetailsPaymentPanel = ({ loan, customer = loan?.customer, onEdit }) =>
         </section>
       </div>
 
-      <section className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white xl:absolute xl:inset-y-0 xl:left-1/2 xl:right-0 xl:ml-3">
         <div className="border-b border-gray-200 bg-gray-50 px-4 py-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
             Payment History
@@ -177,7 +177,7 @@ const LoanDetailsPaymentPanel = ({ loan, customer = loan?.customer, onEdit }) =>
           </div>
         </div>
 
-        <div className="max-h-[55vh] min-h-48 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto">
           {!loan?.id ? (
             <p className="p-6 text-sm text-gray-500" role="status">
               Payment history is unavailable for this loan.
