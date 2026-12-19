@@ -5,7 +5,7 @@ import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
@@ -44,8 +44,12 @@ public class DatabaseBackupExportService {
     }
 
     public byte[] exportDatabase() throws SQLException, IOException {
-        SXSSFWorkbook workbook = new SXSSFWorkbook(100);
-        workbook.setCompressTempFiles(true);
+        // SXSSFWorkbook creates an AutoSizeColumnTracker for every sheet. That
+        // tracker requires the host OS to provide fontconfig, which is not
+        // available in Railway's runtime image. XSSFWorkbook has no such OS
+        // dependency and is appropriate here because the completed workbook is
+        // already returned as one byte array by this endpoint.
+        Workbook workbook = new XSSFWorkbook();
         try (Connection connection = dataSource.getConnection();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             DatabaseMetaData metadata = connection.getMetaData();
@@ -63,7 +67,6 @@ public class DatabaseBackupExportService {
             workbook.write(output);
             return output.toByteArray();
         } finally {
-            workbook.dispose();
             workbook.close();
         }
     }
