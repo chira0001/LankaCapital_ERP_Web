@@ -35,7 +35,11 @@ public class ApiResponseCacheFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         return !"GET".equalsIgnoreCase(request.getMethod())
                 || !path.startsWith("/api/v1/")
-                || path.startsWith("/api/v1/auth/");
+                || path.startsWith("/api/v1/auth/")
+                // An XLSX backup is a download, not a cacheable JSON API response.  Wrapping it
+                // buffers a second complete copy in memory and also performs unrelated cache
+                // revision queries before the export can start.
+                || path.equals("/api/v1/admin/database/export");
     }
 
     @Override
