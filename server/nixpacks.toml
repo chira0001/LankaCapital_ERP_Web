@@ -1,0 +1,5 @@
+# Apache POI's SXSSFWorkbook initializes an AWT font metrics tracker when it
+# creates a sheet. Railway's base image does not include any fontconfig data by
+# default, so Excel exports fail with "Fontconfig head is null" without these.
+[phases.setup]
+aptPkgs = ["fontconfig", "fonts-dejavu-core"]
