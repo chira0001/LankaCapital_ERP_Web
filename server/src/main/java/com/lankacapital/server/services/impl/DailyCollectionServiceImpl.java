@@ -429,8 +429,21 @@ public class DailyCollectionServiceImpl implements DailyCollectionService {
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+            Integer installmentNo = lastInstallmentCollection.getInstallmentNumber();
+
+            BigDecimal latestDueAmount = collections.stream()
+                    .filter(Objects::nonNull)
+                    .filter(c -> Objects.equals(
+                            c.getInstallmentNumber(),
+                            installmentNo
+                    ))
+                    .map(DailyCollection::getDueAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
             BigDecimal scaledDueAmount = totalDueAmount.setScale(2, RoundingMode.HALF_UP);
             BigDecimal scaledTotalPaid = totalPaidAmount.setScale(2, RoundingMode.HALF_UP);
+            BigDecimal scaledLatestDueAmount = latestDueAmount.setScale(2, RoundingMode.HALF_UP);
 
             CollectionResDto collectionResDto = new CollectionResDto();
             collectionResDto.setDueAmount(scaledDueAmount.doubleValue());
@@ -438,6 +451,7 @@ public class DailyCollectionServiceImpl implements DailyCollectionService {
             collectionResDto.setInstallmentNo(lastInstallmentCollection.getInstallmentNumber());
             collectionResDto.setFileNumber(loan.get().getFileNumber());
             collectionResDto.setPaidAt(latestPaidCollection.getPaidAt());
+            collectionResDto.setLastDueAmount(scaledLatestDueAmount.doubleValue());
 
             dtoList.add(collectionResDto);
         }
