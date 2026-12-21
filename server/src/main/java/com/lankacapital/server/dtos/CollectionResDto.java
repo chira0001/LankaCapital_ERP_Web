@@ -11,4 +11,5 @@ public class CollectionResDto {
     private Integer installmentNo;
     private Double totalPaid;
     private LocalDateTime paidAt;
+    private Double lastDueAmount;
 }

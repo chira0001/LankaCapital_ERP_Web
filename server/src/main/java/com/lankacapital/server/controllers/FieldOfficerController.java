@@ -271,4 +271,9 @@ public class FieldOfficerController {
     public ResponseEntity<?> verifyAuthentication(Authentication authentication,@RequestBody credentialVerifyDto dto){
         return ResponseEntity.ok(authService.verifyPassword(authentication.getName(), dto.getPassword()));
     }
+
+    @PutMapping(path = "/employees/profile/password")
+    public ResponseEntity<?> changeProfilePassword(Authentication authentication, @RequestBody PasswordRequestDto passwordRequestDto){
+        return new ResponseEntity<>(employeeService.updatePasswordByUsername(authentication.getName(), passwordRequestDto), HttpStatus.OK);
+    }
 }
