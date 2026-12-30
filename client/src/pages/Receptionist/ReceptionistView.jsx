@@ -822,7 +822,6 @@ const ReceptionistView = () => {
                                                         </p>
                                                     </div>
                                                 </div>
-
                                                 {/* Entered By */}
                                                 <div className="flex items-start gap-2">
                                                     <svg className="w-4 h-4 text-gray-400 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -833,7 +832,7 @@ const ReceptionistView = () => {
                                                             Processed By
                                                         </p>
                                                         <p className="text-sm font-semibold text-gray-700">
-                                                            {value.employeeId}
+                                                            Emp Id : {value.employee.id} ({value.employee.firstName} {value.employee.lastName})
                                                         </p>
                                                     </div>
                                                 </div>
