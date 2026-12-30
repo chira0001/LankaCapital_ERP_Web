@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -60,6 +61,14 @@ class ApiResponseCacheFilterTest {
 
         assertEquals(2, controllerCalls.get());
         assertEquals("{\"revision\":2}", refreshedResponse.getContentAsString());
+    }
+
+    @Test
+    void doesNotFilterDatabaseBackupDownloads() {
+        ApiResponseCacheFilter filter = new ApiResponseCacheFilter(mock(JdbcTemplate.class));
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/admin/database/export");
+
+        assertTrue(filter.shouldNotFilter(request));
     }
 
     private MockHttpServletResponse performRequest(

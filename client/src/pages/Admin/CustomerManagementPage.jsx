@@ -749,6 +749,7 @@ const CustomerManagementPage = () => {
             className="relative max-h-[92vh] w-full max-w-7xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
+            
             <div className="sticky top-0 z-10 flex items-start justify-between gap-4 rounded-t-2xl border-b bg-gray-50 px-4 py-4 sm:px-8">
               <div>
                 <h2 className="text-xl font-bold text-gray-800 sm:text-2xl">
