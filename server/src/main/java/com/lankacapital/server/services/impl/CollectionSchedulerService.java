@@ -42,8 +42,7 @@ public class CollectionSchedulerService {
         this.loanRepository = loanRepository;
     }
 
-    @Scheduled(cron = "0 30 23 * * *", zone = "Asia/Colombo")
-    @Transactional
+    @Scheduled(cron = "0 30 4 * * *", zone = "Asia/Colombo")    @Transactional
     public void runEndOfDayCollectionJob() {
         LocalDate today = LocalDate.now();
         LocalDate yesterday = today.minusDays(1);

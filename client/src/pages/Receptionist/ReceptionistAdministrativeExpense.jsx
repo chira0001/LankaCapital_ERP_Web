@@ -227,7 +227,7 @@ const ReceptionistAdministrativeExpense = () => {
                     name="category"
                     value={administrativeExpenseForm.category}
                     onChange={handleInputChange}
-                    className="border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="border bg-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
                 >
                     <option value="">Select category</option>
                     {administrativeExpenseCategories.map(cat => (
